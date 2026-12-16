@@ -9,3 +9,7 @@
 *.wav binary
 *.zip binary
 *.keystore binary
+*.data binary
+tests/**/Fixtures/** -text
+*.csproj text eol=lf
+*.svg text eol=lf
