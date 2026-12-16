@@ -52,6 +52,9 @@ Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.*
 ## Gate decisions (owner, 2026-12-15)
 App ID `com.phillipfisher.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzzles only; optional creation title (owner-approved deviation); default difficulty thresholds and limits; `.goodpixelbackup` (restore also accepts `.zip`); restore-settings checkbox on by default; revoke also deletes progress; 10 confirmations; metadata-only over cellular; icon concept 1; no support contact or policy URL yet; commits to `main`.
 
+## Owner feedback after delivery (2026-12-16)
+- Selected-colour highlight uses one uniform darker grey for every remaining target cell (replaces the two-shade checker that `docs/01-product.md` allowed).
+
 ## Known deviations from the design boards (written spec wins)
 - Accessibility rows are informational (no chevrons) because they reflect system settings.
 - Restore review shows a single "Progress to merge" count rather than separate completed and in-progress counts.

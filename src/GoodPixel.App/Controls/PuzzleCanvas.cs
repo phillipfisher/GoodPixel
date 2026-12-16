@@ -302,11 +302,13 @@ public sealed class PuzzleCanvas : SKCanvasView
         _base.SetPixel(x, y, c);
     }
 
+    private static readonly SKColor HighlightColor = new(70, 72, 84, 72);
+
     private void WriteHighlight(int x, int y)
     {
         var p = _board.Puzzle;
         var on = p.TargetAt(x, y) == _selected && _board.PaintedAt(x, y) != _selected;
-        _highlight.SetPixel(x, y, on ? (((x + y) & 1) == 0 ? new SKColor(70, 72, 84, 72) : new SKColor(70, 72, 84, 28)) : SKColors.Transparent);
+        _highlight.SetPixel(x, y, on ? HighlightColor : SKColors.Transparent);
     }
 
     protected override void OnPaintSurface(SKPaintSurfaceEventArgs e)
