@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true' and '$(UseMaui)' != 'true'">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+</Project>

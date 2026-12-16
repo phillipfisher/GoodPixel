@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(GoodPixelLibTfm)</TargetFramework>
+    <RootNamespace>GoodPixel.Formats</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GoodPixel.Core\GoodPixel.Core.csproj" />
+  </ItemGroup>
+</Project>

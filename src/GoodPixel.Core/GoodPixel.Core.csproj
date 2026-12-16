@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(GoodPixelLibTfm)</TargetFramework>
+    <RootNamespace>GoodPixel.Core</RootNamespace>
+  </PropertyGroup>
+</Project>
