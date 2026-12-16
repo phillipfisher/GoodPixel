@@ -46,7 +46,7 @@ Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.*
 | Official Arweave content (discovery, verification, downloads, notices) | ✅ library / ⛔ live | Fully implemented and tested with genuine signed vectors. Disabled in the app until the owner supplies a publisher address (`OfficialPublisher.OwnerAddress`). See `docs/arweave-implementation.md` |
 | Android Release APK/AAB (R8, trimmed) | ✅ | Built; installed over Debug keeping data; smoke-tested Play/Settings/backup. Signed with the debug keystore only |
 | iOS build | 🟡 | `net11.0-ios` simulator Debug and `ios-arm64` Release compile, trim and link managed code on Windows with 0 warnings. No `.app`/`.ipa` without a Mac. CI macOS job added |
-| CI (GitHub Actions) | see the latest run | `.github/workflows/ci.yml`: library tests, Android Release, iOS simulator build |
+| CI (GitHub Actions) | ✅ libraries + Android / ⛔ iOS | `.github/workflows/ci.yml`: library tests (267) and Android Release APK+AAB pass on hosted runners. The iOS job is non-blocking because hosted macOS images have only Xcode 26.x, while .NET for iOS 27.2 requires Xcode 27.2 |
 | Privacy policy, notices, build docs | ✅ | `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `docs/BUILD.md`; the in-app Privacy and Licenses pages match |
 
 ## Gate decisions (owner, 2026-12-15)
@@ -60,7 +60,7 @@ App ID `com.phillipfisher.goodpixel`; iOS 15+, Android API 26+; five bundled cow
 
 ## External blockers and owner follow-up
 1. **Arweave publisher address.** Create the wallet offline (walkthrough in `docs/arweave-implementation.md`), set `OfficialPublisher.OwnerAddress`, rebuild, then run a live smoke check. Until then, official downloads are intentionally off.
-2. **iOS on a Mac.** Run the simulator build, then archive with your signing identity (`docs/BUILD.md`). Test on iPhone and iPad: gestures, haptics, Save to Photos (add-only prompt), Share, opening `.goodpixel` from Files/AirDrop, and audio mixing with a podcast.
+2. **iOS on a Mac with Xcode 27.2.** Hosted CI cannot build iOS yet (no Xcode 27 image). Run the simulator build, then archive with your signing identity (`docs/BUILD.md`). Test on iPhone and iPad: gestures, haptics, Save to Photos (add-only prompt), Share, opening `.goodpixel` from Files/AirDrop, and audio mixing with a podcast.
 3. **Physical Android device.** Check haptics, audio mixing, photo picker and HEIC photos, and performance on a 256×256 / 100-colour creation over a long session.
 4. **Signing.** Supply the Android upload keystore and Apple distribution credentials via environment/keychain. Store submission is manual.
 5. **Accessibility pass.** Do a TalkBack and VoiceOver walk-through and test the largest system text size on a small phone.

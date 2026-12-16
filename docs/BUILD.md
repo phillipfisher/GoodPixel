@@ -56,7 +56,7 @@ Entitlements and permissions: `NSPhotoLibraryAddUsageDescription` only (add-only
 `.github/workflows/ci.yml`:
 - **libraries** (ubuntu): runs every test project.
 - **android** (ubuntu): unsigned/debug-signed Release APK+AAB, uploaded as an artifact.
-- **ios** (macos): simulator build.
+- **ios** (macos-26): selects the newest Xcode 27 and builds for the simulator. GitHub-hosted images currently ship only Xcode 26.x, and .NET for iOS 27.2 requires Xcode 27.2, so this job is `continue-on-error` and fails with a clear message until the image (or a self-hosted Mac runner) provides Xcode 27.
 
 CI never signs or publishes.
 

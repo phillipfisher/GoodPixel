@@ -21,4 +21,11 @@ Good Pixel is a free, family-friendly pixel color-by-number game. It is a real m
 - **assets/brand/** — approved logo, two app-icon concepts (first is default art direction, alternatives optional).
 - **assets/puzzles/** — five original starter .goodpixel fixtures.
 
-This is a specification package, not an implemented app. The supplied design boards are design references rather than screenshots of real app behavior. Art on the boards is illustrative; ship only rights-cleared actual image packages. The content publishing/editor application and automated content-generation pipeline are separate future projects.
+## Implementation
+- **IMPLEMENTATION-STATUS.md** — what is built and verified, deviations, external blockers.
+- **docs/BUILD.md** — toolchain, tests, Android/iOS build and signing, CI, release checklist.
+- **docs/arweave-implementation.md** — Arweave verification status and the owner's publishing walkthrough.
+- **PRIVACY.md**, **THIRD-PARTY-NOTICES.md** — store-ready privacy policy and license notices.
+- **src/** (Core, Formats, Storage, Content, Imaging, App) and **tests/**.
+
+The app is now implemented from this specification; see IMPLEMENTATION-STATUS.md. The supplied design boards are design references rather than screenshots of real app behavior. Art on the boards is illustrative; ship only rights-cleared actual image packages. The content publishing/editor application and automated content-generation pipeline are separate future projects. design boards are design references rather than screenshots of real app behavior. Art on the boards is illustrative; ship only rights-cleared actual image packages. The content publishing/editor application and automated content-generation pipeline are separate future projects.

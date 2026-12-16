@@ -60,6 +60,9 @@ jobs:
   ios:
     name: iOS (Debug simulator build)
     runs-on: macos-26
+    # Hosted runners currently top out at Xcode 26.x; .NET for iOS 27.2 needs Xcode 27.2.
+    # Non-blocking until the image (or a self-hosted Mac) provides it. See docs/BUILD.md.
+    continue-on-error: true
     needs: libraries
     steps:
       - uses: actions/checkout@v4
