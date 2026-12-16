@@ -185,6 +185,12 @@ public sealed record OfficialRecord
 
     /// <summary>Sequence of the most recent verified notice applied to this puzzle.</summary>
     public long LastNoticeSequence { get; init; }
+
+    /// <summary>Transaction of the most recent accepted notice, when one was applied.</summary>
+    public string? NoticeTransactionId { get; init; }
+
+    /// <summary>Confirming block height of the most recent accepted notice.</summary>
+    public long NoticeBlockHeight { get; init; }
 }
 
 public sealed record OfficialState
@@ -194,6 +200,11 @@ public sealed record OfficialState
     public long LastNoticeSequence { get; init; }
 
     public DateTimeOffset? LastSuccessfulCheck { get; init; }
+
+    public DateTimeOffset? LastCheckAttempt { get; init; }
+
+    /// <summary>Arweave transactions fully processed (stored, deduplicated or permanently rejected).</summary>
+    public IReadOnlySet<string> HandledTransactions { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
     public bool IsRevoked(Guid id) => Records.TryGetValue(id, out var r) && r.Revoked;
 
@@ -215,6 +226,19 @@ internal static class OfficialStateCodec
                 w.WriteString("lastSuccessfulCheck", StrictJson.FormatUtcInstant(c));
             }
 
+            if (s.LastCheckAttempt is { } a)
+            {
+                w.WriteString("lastCheckAttempt", StrictJson.FormatUtcInstant(a));
+            }
+
+            w.WriteStartArray("handled");
+            foreach (var tx in s.HandledTransactions.Order(StringComparer.Ordinal))
+            {
+                w.WriteStringValue(tx);
+            }
+
+            w.WriteEndArray();
+
             w.WriteStartArray("records");
             foreach (var r in s.Records.Values.OrderBy(r => r.PuzzleId))
             {
@@ -228,6 +252,12 @@ internal static class OfficialStateCodec
                 w.WriteBoolean("retired", r.Retired);
                 w.WriteBoolean("revoked", r.Revoked);
                 w.WriteNumber("seq", r.LastNoticeSequence);
+                if (r.NoticeTransactionId is not null)
+                {
+                    w.WriteString("noticeTx", r.NoticeTransactionId);
+                    w.WriteNumber("noticeBlock", r.NoticeBlockHeight);
+                }
+
                 w.WriteEndObject();
             }
 
@@ -260,15 +290,32 @@ internal static class OfficialStateCodec
                     Retired = e.RequiredBool("retired"),
                     Revoked = e.RequiredBool("revoked"),
                     LastNoticeSequence = e.RequiredInteger("seq"),
+                    NoticeTransactionId = e.OptionalString("noticeTx"),
+                    NoticeBlockHeight = e.TryGetProperty("noticeBlock", out var nb) && nb.ValueKind == JsonValueKind.Number ? nb.GetInt64() : 0,
                 };
             }
 
+            var handled = new HashSet<string>(StringComparer.Ordinal);
+            if (root.TryGetProperty("handled", out var h) && h.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var tx in h.EnumerateArray())
+                {
+                    if (tx.ValueKind == JsonValueKind.String && tx.GetString() is { Length: > 0 and <= 64 } s)
+                    {
+                        handled.Add(s);
+                    }
+                }
+            }
+
             var check = root.OptionalString("lastSuccessfulCheck");
+            var attempt = root.OptionalString("lastCheckAttempt");
             return new OfficialState
             {
                 Records = records,
                 LastNoticeSequence = root.RequiredInteger("lastNoticeSequence"),
                 LastSuccessfulCheck = check is null ? null : StrictJson.ParseUtcDate(check, out _),
+                LastCheckAttempt = attempt is null ? null : StrictJson.ParseUtcDate(attempt, out _),
+                HandledTransactions = handled,
             };
         }
         catch (FormatValidationException)

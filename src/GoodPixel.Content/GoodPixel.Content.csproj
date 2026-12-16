@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(GoodPixelLibTfm)</TargetFramework>
+    <RootNamespace>GoodPixel.Content</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GoodPixel.Formats\GoodPixel.Formats.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="GoodPixel.Content.Tests" />
+  </ItemGroup>
+</Project>

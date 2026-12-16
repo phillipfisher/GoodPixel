@@ -5,6 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="..\GoodPixel.Core\GoodPixel.Core.csproj" />
     <ProjectReference Include="..\GoodPixel.Formats\GoodPixel.Formats.csproj" />
+    <ProjectReference Include="..\GoodPixel.Content\GoodPixel.Content.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="GoodPixel.Storage.Tests" />
