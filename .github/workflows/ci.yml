@@ -59,13 +59,21 @@ jobs:
 
   ios:
     name: iOS (Debug simulator build)
-    runs-on: macos-latest
+    runs-on: macos-26
     needs: libraries
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - name: Select newest Xcode 27
+        # .NET for iOS 27.x requires Xcode 27.x; macos-latest may still default to an older Xcode.
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XC=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -z "$XC" ]; then echo "::error::No Xcode 27 on this runner image; the iOS workload requires Xcode 27.2."; exit 1; fi
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
       - name: Install MAUI iOS workload
         # Restore evaluates every target framework on macOS, so Android is needed too.
         run: dotnet workload install maui-ios maui-android
