@@ -19,16 +19,13 @@ namespace GoodPixel.App.Pages;
 public sealed class CompletionPage : AppPage
 {
     private readonly PuzzlePackage _package;
-    private readonly SKBitmap _art;
     private readonly ConfettiView? _confetti;
     private bool _busy;
 
     public CompletionPage(PuzzlePackage package, bool celebrate)
     {
         _package = package;
-        _art = Render(package.Image);
-        var artView = new SKCanvasView { HorizontalOptions = LayoutOptions.Fill, VerticalOptions = LayoutOptions.Fill };
-        artView.PaintSurface += (_, e) => DrawArt(e);
+        var artView = new ArtView(package.Image) { InputTransparent = false };
         SemanticProperties.SetDescription(artView, Labels.Format(AppResources.A11yFinishedArt, package.Metadata.Name));
         var frame = new Border
         {
@@ -36,8 +33,9 @@ public sealed class CompletionPage : AppPage
             StrokeShape = new RoundRectangle { CornerRadius = 22 },
             Content = artView,
             HorizontalOptions = LayoutOptions.Center,
+            Padding = 6,
             Shadow = new Shadow { Radius = 18, Opacity = 0.2f, Offset = new Point(0, 4), Brush = new SolidColorBrush(Color.FromArgb("#5A3FB0")) },
-        };
+        }.Themed(VisualElement.BackgroundColorProperty, Theme.Surface);
         var title = Ui.Title(celebrate ? AppResources.CompletionTitle : package.Metadata.Name, celebrate ? 34 : 26);
         var save = Ui.Primary(AppResources.SaveToPhotos, SaveAsync);
         var share = Ui.Secondary(AppResources.Share, ShareAsync);
@@ -87,33 +85,6 @@ public sealed class CompletionPage : AppPage
         var size = Math.Max(120, Math.Min(w, avail));
         frame.WidthRequest = size;
         frame.HeightRequest = size;
-    }
-
-    private void DrawArt(SKPaintSurfaceEventArgs e)
-    {
-        var c = e.Surface.Canvas;
-        c.Clear(Theme.Resolve(Theme.SurfaceAlt).ToSKColor());
-        var scale = Math.Min((float)e.Info.Width / _art.Width, (float)e.Info.Height / _art.Height);
-        var w = _art.Width * scale;
-        var h = _art.Height * scale;
-        var dest = SKRect.Create((e.Info.Width - w) / 2, (e.Info.Height - h) / 2, w, h);
-        using var img = SKImage.FromBitmap(_art);
-        c.DrawImage(img, dest, new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None));
-    }
-
-    private static SKBitmap Render(PuzzleImage p)
-    {
-        var bmp = new SKBitmap(new SKImageInfo(p.Width, p.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
-        for (var y = 0; y < p.Height; y++)
-        {
-            for (var x = 0; x < p.Width; x++)
-            {
-                var t = p.TargetAt(x, y);
-                bmp.SetPixel(x, y, t == PuzzleImage.Transparent ? SKColors.Transparent : new SKColor(p.Palette[t].R, p.Palette[t].G, p.Palette[t].B));
-            }
-        }
-
-        return bmp;
     }
 
     private async Task<byte[]> ExportAsync() => await Task.Run(() => ArtworkExporter.ExportPng(_package.Image));

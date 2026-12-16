@@ -247,7 +247,8 @@ public sealed class PalettePanel : ContentView
         for (var i = 0; i < items.Length; i++)
         {
             var it = items[i];
-            var sw = new Switch { IsToggled = it.Value, HorizontalOptions = LayoutOptions.Center }.Themed(Switch.OnColorProperty, Theme.Accent);
+            var sw = Ui.Toggle(it.Value);
+            sw.HorizontalOptions = LayoutOptions.Center;
             SemanticProperties.SetDescription(sw, it.Label);
             sw.Toggled += (_, e) => it.Set(e.Value);
             var label = Ui.Text(it.Label, 16, bold: true, align: TextAlignment.Center);

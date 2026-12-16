@@ -160,7 +160,7 @@ public class AppPage : ContentPage
         });
         stack.Add(cancel);
         _cancelIndex = -1;
-        return await Present(Ui.Card(new ScrollView { Content = stack }, 0), center: true, focus: t);
+        return await Present(Ui.Card(FitOrScroll(stack), 0), center: true, focus: t);
     }
 
     /// <summary>Hosts arbitrary content as a modal card (e.g. a progress indicator). Close with <see cref="CloseOverlay"/>.</summary>
@@ -204,12 +204,24 @@ public class AppPage : ContentPage
         _toast.IsVisible = false;
     }
 
+    // A ScrollView in a centered overlay expands to the full height on Android; only scroll when needed.
+    private View FitOrScroll(View content)
+    {
+        if (Width <= 0 || Height <= 0)
+        {
+            return new ScrollView { Content = content };
+        }
+
+        var needed = content.Measure(Math.Min(440, Width - 48), double.PositiveInfinity).Height;
+        return needed > Height - Padding.VerticalThickness - 64 ? new ScrollView { Content = content } : content;
+    }
+
     private Task<int> Present(View card, bool center, View? focus)
     {
         _pending?.TrySetResult(_cancelIndex);
         _pending = new TaskCompletionSource<int>();
         _overlay.Clear();
-        var scrim = new BoxView { Color = Color.FromRgba(10, 12, 40, 0.55) };
+        var scrim = new Grid { BackgroundColor = Color.FromRgba(10, 12, 40, 140) };
         var tap = new TapGestureRecognizer();
         tap.Tapped += (_, _) =>
         {
@@ -230,13 +242,25 @@ public class AppPage : ContentPage
             HorizontalOptions = center ? LayoutOptions.Center : LayoutOptions.Fill,
             VerticalOptions = center ? LayoutOptions.Center : LayoutOptions.End,
             MaximumWidthRequest = center ? 488 : 656,
+            RowDefinitions = [new RowDefinition(GridLength.Auto)],
         };
+        if (center && Width > 0)
+        {
+            host.WidthRequest = Math.Min(488, Width);
+        }
+
+        if (Height > 0)
+        {
+            // Lets scrolling content size to fit, scrolling only when taller than the screen.
+            card.MaximumHeightRequest = Math.Max(200, Height - Padding.VerticalThickness - 48);
+        }
+
         host.Add(card);
         _overlay.Add(host);
         if (_body is not null)
         {
             _body.InputTransparent = true;
-            AutomationProperties.SetIsInAccessibleTree(_body, false);
+            AutomationProperties.SetExcludedWithChildren(_body, true);
         }
 
         _overlay.Opacity = 0;
@@ -262,7 +286,7 @@ public class AppPage : ContentPage
         if (_body is not null)
         {
             _body.InputTransparent = false;
-            AutomationProperties.SetIsInAccessibleTree(_body, true);
+            AutomationProperties.SetExcludedWithChildren(_body, false);
         }
 
         var p = _pending;

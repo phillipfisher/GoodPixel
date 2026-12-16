@@ -125,10 +125,15 @@ public static class Ui
         return grid;
     }
 
+    public static Switch Toggle(bool value)
+    {
+        var sw = new Switch { IsToggled = value, VerticalOptions = LayoutOptions.Center, ThumbColor = Colors.White };
+        return sw.Themed(Switch.OnColorProperty, Theme.Accent);
+    }
+
     public static Grid SwitchRow(string icon, string title, string? subtitle, bool value, Action<bool> changed)
     {
-        var sw = new Switch { IsToggled = value, VerticalOptions = LayoutOptions.Center };
-        sw.Themed(Switch.OnColorProperty, Theme.Accent);
+        var sw = Toggle(value);
         SemanticProperties.SetDescription(sw, title);
         if (!string.IsNullOrEmpty(subtitle))
         {

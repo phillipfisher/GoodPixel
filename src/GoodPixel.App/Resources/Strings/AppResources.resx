@@ -37,11 +37,23 @@
   <data name="A11yTab" xml:space="preserve">
     <value>{0} tab</value>
   </data>
+  <data name="ActionFailed" xml:space="preserve">
+    <value>Something went wrong. Please try again.</value>
+  </data>
   <data name="All" xml:space="preserve">
     <value>All</value>
   </data>
   <data name="Apply" xml:space="preserve">
     <value>Apply</value>
+  </data>
+  <data name="ArtworkEmptyText" xml:space="preserve">
+    <value>Puzzles you start or finish will appear here.</value>
+  </data>
+  <data name="ArtworkEmptyTitle" xml:space="preserve">
+    <value>No artwork yet</value>
+  </data>
+  <data name="ArtworkFilterEmptyText" xml:space="preserve">
+    <value>Try another filter to see your other artwork.</value>
   </data>
   <data name="Back" xml:space="preserve">
     <value>Back</value>
@@ -60,6 +72,27 @@
   </data>
   <data name="CompletionTitle" xml:space="preserve">
     <value>Beautiful work!</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteArtworkMessage" xml:space="preserve">
+    <value>Your progress on “{0}” will be removed. The puzzle stays available in Discover.</value>
+  </data>
+  <data name="DeleteArtworkTitle" xml:space="preserve">
+    <value>Delete artwork?</value>
+  </data>
+  <data name="DeleteCreationMessage" xml:space="preserve">
+    <value>“{0}” and its progress will be permanently removed from this device. This cannot be undone.</value>
+  </data>
+  <data name="DeleteCreationTitle" xml:space="preserve">
+    <value>Delete creation?</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Deleted</value>
   </data>
   <data name="Difficulty" xml:space="preserve">
     <value>Difficulty</value>
@@ -88,6 +121,9 @@
   <data name="DiscoverEmptyTitle" xml:space="preserve">
     <value>No puzzles yet</value>
   </data>
+  <data name="DiscoverPuzzles" xml:space="preserve">
+    <value>Discover Puzzles</value>
+  </data>
   <data name="Done" xml:space="preserve">
     <value>Done</value>
   </data>
@@ -102,6 +138,12 @@
   </data>
   <data name="Never" xml:space="preserve">
     <value>Never</value>
+  </data>
+  <data name="NoCompletedTitle" xml:space="preserve">
+    <value>Nothing completed yet</value>
+  </data>
+  <data name="NoInProgressTitle" xml:space="preserve">
+    <value>Nothing in progress</value>
   </data>
   <data name="NoResultsText" xml:space="preserve">
     <value>Try a different search or clear your filters.</value>
@@ -150,6 +192,18 @@
   </data>
   <data name="QuickSettings" xml:space="preserve">
     <value>Quick settings</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="RestartDone" xml:space="preserve">
+    <value>Puzzle restarted</value>
+  </data>
+  <data name="RestartMessage" xml:space="preserve">
+    <value>All painted pixels in “{0}” will be cleared. This cannot be undone.</value>
+  </data>
+  <data name="RestartTitle" xml:space="preserve">
+    <value>Restart puzzle?</value>
   </data>
   <data name="RevokedMessage" xml:space="preserve">
     <value>This puzzle has been withdrawn by its publisher and can no longer be played. Its progress has been removed.</value>
@@ -258,6 +312,9 @@
   </data>
   <data name="UnitMB" xml:space="preserve">
     <value>{0} MB</value>
+  </data>
+  <data name="ViewArtwork" xml:space="preserve">
+    <value>View Artwork</value>
   </data>
   <data name="YesterdayAt" xml:space="preserve">
     <value>Yesterday, {0}</value>
