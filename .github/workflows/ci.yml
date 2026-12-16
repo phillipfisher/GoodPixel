@@ -67,6 +67,7 @@ jobs:
         with:
           global-json-file: global.json
       - name: Install MAUI iOS workload
-        run: dotnet workload install maui-ios
+        # Restore evaluates every target framework on macOS, so Android is needed too.
+        run: dotnet workload install maui-ios maui-android
       - name: Build for iOS simulator
         run: dotnet build src/GoodPixel.App -f net11.0-ios -c Debug -p:RuntimeIdentifier=iossimulator-arm64
