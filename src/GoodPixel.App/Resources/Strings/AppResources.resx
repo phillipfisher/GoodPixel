@@ -16,8 +16,14 @@
   <data name="A11yColorProgress" xml:space="preserve">
     <value>Color {0}, {1} of {2} pixels</value>
   </data>
+  <data name="A11yCropArea" xml:space="preserve">
+    <value>Crop area. Drag to move, pinch to resize.</value>
+  </data>
   <data name="A11yFinishedArt" xml:space="preserve">
     <value>Finished artwork: {0}</value>
+  </data>
+  <data name="A11yGeneratedPreview" xml:space="preserve">
+    <value>Puzzle preview: {0}</value>
   </data>
   <data name="A11yPaletteOfPages" xml:space="preserve">
     <value>Colors, page {0} of {1}</value>
@@ -40,8 +46,17 @@
   <data name="ActionFailed" xml:space="preserve">
     <value>Something went wrong. Please try again.</value>
   </data>
+  <data name="Advanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
   <data name="All" xml:space="preserve">
     <value>All</value>
+  </data>
+  <data name="AlreadyImportedMessage" xml:space="preserve">
+    <value>"{0}" is already in your library.</value>
+  </data>
+  <data name="AlreadyImportedTitle" xml:space="preserve">
+    <value>Already on this device</value>
   </data>
   <data name="Apply" xml:space="preserve">
     <value>Apply</value>
@@ -64,17 +79,56 @@
   <data name="Category" xml:space="preserve">
     <value>Category</value>
   </data>
+  <data name="ChooseDifficultySubtitle" xml:space="preserve">
+    <value>Pick a detail level for your puzzle.</value>
+  </data>
+  <data name="ChooseDifficultyTitle" xml:space="preserve">
+    <value>Choose difficulty</value>
+  </data>
+  <data name="ChoosePhoto" xml:space="preserve">
+    <value>Choose a photo</value>
+  </data>
+  <data name="ChoosePhotoSubtitle" xml:space="preserve">
+    <value>Turn any photo into a color-by-pixel puzzle.</value>
+  </data>
   <data name="Clear" xml:space="preserve">
     <value>Clear</value>
   </data>
   <data name="ClearFilters" xml:space="preserve">
     <value>Clear Filters</value>
   </data>
+  <data name="ColorCount" xml:space="preserve">
+    <value>Color count</value>
+  </data>
+  <data name="ColorsOne" xml:space="preserve">
+    <value>{0} color</value>
+  </data>
+  <data name="ColorsOther" xml:space="preserve">
+    <value>{0} colors</value>
+  </data>
   <data name="CompletionTitle" xml:space="preserve">
     <value>Beautiful work!</value>
   </data>
   <data name="Continue" xml:space="preserve">
     <value>Continue</value>
+  </data>
+  <data name="CreateFailedMessage" xml:space="preserve">
+    <value>Something went wrong while saving the puzzle. Your photo was not stored. Please try again.</value>
+  </data>
+  <data name="CreateFailedTitle" xml:space="preserve">
+    <value>Couldn't create puzzle</value>
+  </data>
+  <data name="CreatePrivacyNote" xml:space="preserve">
+    <value>Photos stay on this device. Only the finished puzzle is saved — never the original photo or its location data.</value>
+  </data>
+  <data name="CreatePuzzle" xml:space="preserve">
+    <value>Create Puzzle</value>
+  </data>
+  <data name="CropSubtitle" xml:space="preserve">
+    <value>Pinch and drag to fit</value>
+  </data>
+  <data name="CropTitle" xml:space="preserve">
+    <value>Crop photo</value>
   </data>
   <data name="Delete" xml:space="preserve">
     <value>Delete</value>
@@ -130,14 +184,53 @@
   <data name="Filters" xml:space="preserve">
     <value>Filters</value>
   </data>
+  <data name="GeneratedFormat" xml:space="preserve">
+    <value>{0} × {1} • {2} colors • {3}</value>
+  </data>
+  <data name="Generating" xml:space="preserve">
+    <value>Creating preview…</value>
+  </data>
   <data name="Haptics" xml:space="preserve">
     <value>Haptics</value>
+  </data>
+  <data name="ImportConflict" xml:space="preserve">
+    <value>A different puzzle with the same ID is already on this device. Your existing puzzle was kept unchanged.</value>
+  </data>
+  <data name="ImportedMessage" xml:space="preserve">
+    <value>"{0}" is now in My Artwork.</value>
+  </data>
+  <data name="ImportedTitle" xml:space="preserve">
+    <value>Puzzle added</value>
+  </data>
+  <data name="ImportFailedTitle" xml:space="preserve">
+    <value>Couldn't import file</value>
+  </data>
+  <data name="ImportFile" xml:space="preserve">
+    <value>Import .goodpixel file</value>
+  </data>
+  <data name="Importing" xml:space="preserve">
+    <value>Importing…</value>
+  </data>
+  <data name="ImportInvalid" xml:space="preserve">
+    <value>This file isn't a valid .goodpixel puzzle, or it is damaged. Nothing was changed.</value>
+  </data>
+  <data name="ImportInvalidTitle" xml:space="preserve">
+    <value>Not a valid puzzle</value>
+  </data>
+  <data name="ImportReadFailed" xml:space="preserve">
+    <value>The file couldn't be read. Please try again.</value>
+  </data>
+  <data name="ImportTooLarge" xml:space="preserve">
+    <value>This file is too large to be a Good Pixel puzzle.</value>
   </data>
   <data name="MoreActions" xml:space="preserve">
     <value>More actions</value>
   </data>
   <data name="Never" xml:space="preserve">
     <value>Never</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
   </data>
   <data name="NoCompletedTitle" xml:space="preserve">
     <value>Nothing completed yet</value>
@@ -150,6 +243,9 @@
   </data>
   <data name="NoResultsTitle" xml:space="preserve">
     <value>No puzzles found</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Not now</value>
   </data>
   <data name="NotOnDeviceMessage" xml:space="preserve">
     <value>This puzzle's download was removed. Your progress is kept. Connect to the internet and check for new puzzles in Settings › Downloads &amp; Content to download it again.</value>
@@ -169,14 +265,47 @@
   <data name="OpenFailedTitle" xml:space="preserve">
     <value>Can't open puzzle</value>
   </data>
+  <data name="OpeningPhoto" xml:space="preserve">
+    <value>Opening photo…</value>
+  </data>
   <data name="PercentFormat" xml:space="preserve">
     <value>{0}%</value>
+  </data>
+  <data name="PhotoPickerUnavailable" xml:space="preserve">
+    <value>Choosing photos isn't available on this device.</value>
   </data>
   <data name="PhotosDeniedMessage" xml:space="preserve">
     <value>Good Pixel needs permission to add images to your photo library. You can allow it in your device settings.</value>
   </data>
   <data name="PhotosDeniedTitle" xml:space="preserve">
     <value>Photos access needed</value>
+  </data>
+  <data name="PhotoTooLarge" xml:space="preserve">
+    <value>This photo is too large to open. Try a smaller photo.</value>
+  </data>
+  <data name="PhotoUnsupported" xml:space="preserve">
+    <value>This photo's format couldn't be read. Try a JPEG, PNG or HEIC photo.</value>
+  </data>
+  <data name="PhotoUnsupportedTitle" xml:space="preserve">
+    <value>Can't use this photo</value>
+  </data>
+  <data name="Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="PresetA11yFormat" xml:space="preserve">
+    <value>{0}, {1} by {1}, {2} colors</value>
+  </data>
+  <data name="PresetDetailFormat" xml:space="preserve">
+    <value>{0} × {0} • {1} colors</value>
+  </data>
+  <data name="PreviewSubtitle" xml:space="preserve">
+    <value>This is exactly the puzzle you will paint.</value>
+  </data>
+  <data name="PreviewSubtitleAdvanced" xml:space="preserve">
+    <value>Adjust the final puzzle settings.</value>
+  </data>
+  <data name="PreviewTitle" xml:space="preserve">
+    <value>Puzzle preview</value>
   </data>
   <data name="Progress" xml:space="preserve">
     <value>Progress</value>
@@ -190,8 +319,14 @@
   <data name="ProgressRecovered" xml:space="preserve">
     <value>Restored your most recent saved progress.</value>
   </data>
+  <data name="PuzzleTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
   <data name="QuickSettings" xml:space="preserve">
     <value>Quick settings</value>
+  </data>
+  <data name="Resolution" xml:space="preserve">
+    <value>Resolution</value>
   </data>
   <data name="Restart" xml:space="preserve">
     <value>Restart</value>
@@ -204,6 +339,12 @@
   </data>
   <data name="RestartTitle" xml:space="preserve">
     <value>Restart puzzle?</value>
+  </data>
+  <data name="RestoreFromSettings" xml:space="preserve">
+    <value>To restore this backup, open Settings, then Backup &amp; Restore.</value>
+  </data>
+  <data name="RestoreTitle" xml:space="preserve">
+    <value>Restore backup</value>
   </data>
   <data name="RevokedMessage" xml:space="preserve">
     <value>This puzzle has been withdrawn by its publisher and can no longer be played. Its progress has been removed.</value>
@@ -228,6 +369,9 @@
   </data>
   <data name="ShareFailed" xml:space="preserve">
     <value>The picture couldn't be shared.</value>
+  </data>
+  <data name="SizeFormat" xml:space="preserve">
+    <value>{0} × {0}</value>
   </data>
   <data name="SmartFill" xml:space="preserve">
     <value>Smart Fill</value>
@@ -294,6 +438,9 @@
   </data>
   <data name="Tagline" xml:space="preserve">
     <value>COLOR BY PIXEL</value>
+  </data>
+  <data name="TitlePlaceholder" xml:space="preserve">
+    <value>Puzzle title</value>
   </data>
   <data name="TodayAt" xml:space="preserve">
     <value>Today, {0}</value>

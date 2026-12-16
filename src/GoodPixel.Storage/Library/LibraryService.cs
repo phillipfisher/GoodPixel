@@ -1,4 +1,4 @@
-﻿using GoodPixel.Core;
+using GoodPixel.Core;
 using GoodPixel.Core.Library;
 using GoodPixel.Formats;
 using GoodPixel.Formats.Packages;
@@ -209,8 +209,11 @@ public sealed class LibraryService : IDisposable
     public IReadOnlyList<LibraryItem> DiscoverItems() =>
         Items().Where(i => i.Source != PuzzleSource.Personal && !i.IsRetired && IsPackageAvailable(i.PuzzleId)).ToList();
 
-    /// <summary>My Artwork lists every started puzzle (including imports, creations and retired puzzles).</summary>
-    public IReadOnlyList<LibraryItem> ArtworkItems() => Items().Where(i => i.HasProgress).ToList();
+    /// <summary>
+    /// My Artwork lists every started puzzle (including retired ones) plus the player's own imports and creations,
+    /// started or not; unstarted official puzzles never appear here.
+    /// </summary>
+    public IReadOnlyList<LibraryItem> ArtworkItems() => Items().Where(i => i.HasProgress || i.Source == PuzzleSource.Personal).ToList();
 
     public IReadOnlyList<LibraryItem> CreationItems() => Items().Where(i => i.Source == PuzzleSource.Personal).ToList();
 

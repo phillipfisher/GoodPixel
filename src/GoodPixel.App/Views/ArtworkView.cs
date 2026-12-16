@@ -9,7 +9,7 @@ using Microsoft.Maui.Controls.Shapes;
 namespace GoodPixel.App.Views;
 
 /// <summary>
-/// My Artwork: started/completed puzzles only (including imports and creations once started), filter chips,
+/// My Artwork: started/completed puzzles plus all personal imports and creations (shown immediately), filter chips,
 /// Recent default sort, long-press (or the accessible "more" button) for Continue/View, Restart and Delete.
 /// </summary>
 public sealed class ArtworkView : TabView

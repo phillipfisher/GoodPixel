@@ -121,6 +121,8 @@ public class PolicyTests
         Assert.Equal(["A", "C", "B"], new LibraryQuery { Sort = LibrarySort.Easiest }.Apply(items).Select(i => i.Title));
         Assert.Equal(["B", "C", "A"], new LibraryQuery { Sort = LibrarySort.Hardest }.Apply(items).Select(i => i.Title));
         Assert.Equal(["C", "A", "B"], new LibraryQuery { Sort = LibrarySort.RecentlyPlayed }.Apply(items).Select(i => i.Title));
+        var created = Item("New", 64, 4) with { AddedAt = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero) };
+        Assert.Equal(["New", "C", "A", "B"], new LibraryQuery { Sort = LibrarySort.RecentlyPlayed }.Apply([.. items, created]).Select(i => i.Title));
         Assert.Equal(["A", "C"], new LibraryQuery { Status = ProgressStatus.InProgress }.Apply(items).Select(i => i.Title));
     }
 }

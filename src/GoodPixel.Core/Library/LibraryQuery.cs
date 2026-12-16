@@ -105,7 +105,8 @@ public sealed record LibraryQuery
             LibrarySort.TitleAscending => filtered.OrderBy(i => i.Title, StringComparer.CurrentCultureIgnoreCase),
             LibrarySort.Easiest => filtered.OrderBy(i => i.Difficulty).ThenBy(i => i.PlayableCount).ThenBy(i => i.ColorCount),
             LibrarySort.Hardest => filtered.OrderByDescending(i => i.Difficulty).ThenByDescending(i => i.PlayableCount).ThenByDescending(i => i.ColorCount),
-            LibrarySort.RecentlyPlayed => filtered.OrderByDescending(i => i.LastPlayed ?? DateTimeOffset.MinValue),
+            // Never-played items (e.g. a just-created puzzle) rank by when they were added.
+            LibrarySort.RecentlyPlayed => filtered.OrderByDescending(i => i.LastPlayed ?? i.AddedAt),
             _ => filtered.OrderByDescending(i => i.DatePublished),
         };
 

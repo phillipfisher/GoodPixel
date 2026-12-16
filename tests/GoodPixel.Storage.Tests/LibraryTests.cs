@@ -116,9 +116,11 @@ public sealed class LibraryTests : IDisposable
 
         Assert.Single(lib.CreationItems());
         Assert.DoesNotContain(lib.DiscoverItems(), i => i.PuzzleId == Fixtures.Medium);
+        Assert.Equal(Fixtures.Medium, Assert.Single(lib.ArtworkItems()).PuzzleId);
 
         await lib.DeleteArtworkAsync(Fixtures.Medium, Ct);
         Assert.Empty(lib.CreationItems());
+        Assert.Empty(lib.ArtworkItems());
         Assert.False(File.Exists(_root.Paths.PackageFile(PuzzleStorageSource.Personal, Fixtures.Medium)));
     }
 

@@ -75,7 +75,11 @@ public class AppPage : ContentPage
     {
         if (IsDialogOpen)
         {
-            Close(_cancelIndex);
+            if (_cancelIndex != int.MinValue)
+            {
+                Close(_cancelIndex);
+            }
+
             return true;
         }
 
@@ -181,6 +185,72 @@ public class AppPage : ContentPage
     }
 
     public void CloseOverlay(int result = -1) => Close(result);
+
+    /// <summary>Bottom sheet with a wrapping grid of value chips; the current value is highlighted. Returns -1 on cancel.</summary>
+    public Task<int> ShowChoiceAsync(string title, IReadOnlyList<string> labels, int selected)
+    {
+        const int columns = 3;
+        var grid = new Grid { ColumnSpacing = 10, RowSpacing = 10 };
+        for (var c = 0; c < columns; c++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        }
+
+        for (var r = 0; r < (labels.Count + columns - 1) / columns; r++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        }
+        for (var i = 0; i < labels.Count; i++)
+        {
+            var index = i;
+            var isSelected = i == selected;
+            var label = Ui.Text(labels[i], 16, bold: true, align: TextAlignment.Center);
+            label.VerticalOptions = LayoutOptions.Center;
+            label.LineBreakMode = LineBreakMode.NoWrap;
+            if (isSelected)
+            {
+                label.Themed(Label.TextColorProperty, Theme.OnAccent);
+            }
+
+            var chip = new Border
+            {
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = 22 },
+                Padding = new Thickness(4, 10),
+                MinimumHeightRequest = Theme.MinTouch + 4,
+                Content = label,
+            }.Themed(VisualElement.BackgroundColorProperty, isSelected ? Theme.Accent : Theme.AccentSoft);
+            Ui.MakeButton(chip, labels[i], () =>
+            {
+                Close(index);
+                return Task.CompletedTask;
+            });
+            SemanticProperties.SetDescription(chip, isSelected ? Labels.Format(AppResources.A11ySelected, labels[i]) : labels[i]);
+            grid.Add(chip, i % columns, i / columns);
+        }
+
+        var heading = Ui.Title(title, 20);
+        var stack = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(14, 12, 14, 20), Children = { heading, grid } };
+        return ShowBottomSheetAsync(FitOrScroll(stack), heading);
+    }
+
+    /// <summary>Runs <paramref name="work"/> behind a non-dismissible progress card (import processing, decoding…).</summary>
+    public async Task<T> BusyAsync<T>(string message, Func<Task<T>> work)
+    {
+        var spinner = new ActivityIndicator { IsRunning = true, WidthRequest = 44, HeightRequest = 44, HorizontalOptions = LayoutOptions.Center }.Themed(ActivityIndicator.ColorProperty, Theme.Accent);
+        var label = Ui.Text(message, 17, bold: true, align: TextAlignment.Center);
+        var content = new VerticalStackLayout { Spacing = 14, Padding = new Thickness(24, 28), Children = { spinner, label } };
+        _ = ShowCustomAsync(content, dismissible: false);
+        SemanticScreenReader.Default.Announce(message);
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            Close(-1);
+        }
+    }
 
     public async void Toast(string message)
     {
