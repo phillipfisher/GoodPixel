@@ -65,7 +65,8 @@ public sealed record LibraryItem
     /// <summary>Whole-number percent for list display; 100 only when truly complete.</summary>
     public int Percent => PlayableCount == 0 ? 0
         : CorrectCount >= PlayableCount ? 100
-        : Math.Min(99, (int)(CorrectCount * 100L / PlayableCount));
+        : CorrectCount > 0 ? Math.Clamp((int)(CorrectCount * 100L / PlayableCount), 1, 99)
+        : 0;
 
     /// <summary>Retired official puzzles stay playable if started but are hidden from Discover.</summary>
     public bool IsRetired { get; init; }

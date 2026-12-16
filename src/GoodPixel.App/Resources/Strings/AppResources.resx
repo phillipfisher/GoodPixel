@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="A11yCanvas" xml:space="preserve">
+    <value>Puzzle canvas</value>
+  </data>
+  <data name="A11yCanvasHint" xml:space="preserve">
+    <value>Tap to color a pixel. Touch and hold, then drag to color several. Drag with two fingers to move, pinch to zoom.</value>
+  </data>
+  <data name="A11yColorComplete" xml:space="preserve">
+    <value>Color {0}, complete</value>
+  </data>
+  <data name="A11yColorProgress" xml:space="preserve">
+    <value>Color {0}, {1} of {2} pixels</value>
+  </data>
+  <data name="A11yFinishedArt" xml:space="preserve">
+    <value>Finished artwork: {0}</value>
+  </data>
+  <data name="A11yPaletteOfPages" xml:space="preserve">
+    <value>Colors, page {0} of {1}</value>
+  </data>
+  <data name="A11yPercentDone" xml:space="preserve">
+    <value>{0} percent colored</value>
+  </data>
+  <data name="A11yPuzzle" xml:space="preserve">
+    <value>{0}, {1}, {2}, {3}</value>
+  </data>
+  <data name="A11ySelected" xml:space="preserve">
+    <value>{0}, selected</value>
+  </data>
+  <data name="A11ySelectedTab" xml:space="preserve">
+    <value>{0} tab, selected</value>
+  </data>
+  <data name="A11yTab" xml:space="preserve">
+    <value>{0} tab</value>
+  </data>
+  <data name="All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Clear Filters</value>
+  </data>
+  <data name="CompletionTitle" xml:space="preserve">
+    <value>Beautiful work!</value>
+  </data>
+  <data name="Difficulty" xml:space="preserve">
+    <value>Difficulty</value>
+  </data>
+  <data name="DifficultyBeginner" xml:space="preserve">
+    <value>Beginner</value>
+  </data>
+  <data name="DifficultyEasy" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="DifficultyExpert" xml:space="preserve">
+    <value>Expert</value>
+  </data>
+  <data name="DifficultyFormat" xml:space="preserve">
+    <value>Difficulty: {0}</value>
+  </data>
+  <data name="DifficultyHard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+  <data name="DifficultyMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="DiscoverEmptyText" xml:space="preserve">
+    <value>Puzzles will appear here when they're available on this device.</value>
+  </data>
+  <data name="DiscoverEmptyTitle" xml:space="preserve">
+    <value>No puzzles yet</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Haptics" xml:space="preserve">
+    <value>Haptics</value>
+  </data>
+  <data name="MoreActions" xml:space="preserve">
+    <value>More actions</value>
+  </data>
+  <data name="Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="NoResultsText" xml:space="preserve">
+    <value>Try a different search or clear your filters.</value>
+  </data>
+  <data name="NoResultsTitle" xml:space="preserve">
+    <value>No puzzles found</value>
+  </data>
+  <data name="NotOnDeviceMessage" xml:space="preserve">
+    <value>This puzzle's download was removed. Your progress is kept. Connect to the internet and check for new puzzles in Settings › Downloads &amp; Content to download it again.</value>
+  </data>
+  <data name="NotOnDeviceTitle" xml:space="preserve">
+    <value>Not on this device</value>
+  </data>
+  <data name="OfflineNote" xml:space="preserve">
+    <value>You're offline. Showing puzzles saved on this device.</value>
+  </data>
+  <data name="Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="OpenFailedMessage" xml:space="preserve">
+    <value>This puzzle file couldn't be read. It may be damaged.</value>
+  </data>
+  <data name="OpenFailedTitle" xml:space="preserve">
+    <value>Can't open puzzle</value>
+  </data>
+  <data name="PercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="PhotosDeniedMessage" xml:space="preserve">
+    <value>Good Pixel needs permission to add images to your photo library. You can allow it in your device settings.</value>
+  </data>
+  <data name="PhotosDeniedTitle" xml:space="preserve">
+    <value>Photos access needed</value>
+  </data>
+  <data name="Progress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
+  <data name="ProgressInvalidMessage" xml:space="preserve">
+    <value>The saved progress for this puzzle is damaged or doesn't match it. You can start over, which replaces the damaged progress.</value>
+  </data>
+  <data name="ProgressInvalidTitle" xml:space="preserve">
+    <value>Saved progress can't be read</value>
+  </data>
+  <data name="ProgressRecovered" xml:space="preserve">
+    <value>Restored your most recent saved progress.</value>
+  </data>
+  <data name="QuickSettings" xml:space="preserve">
+    <value>Quick settings</value>
+  </data>
+  <data name="RevokedMessage" xml:space="preserve">
+    <value>This puzzle has been withdrawn by its publisher and can no longer be played. Its progress has been removed.</value>
+  </data>
+  <data name="SavedToPhotos" xml:space="preserve">
+    <value>Saved to Photos</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>Your progress couldn't be saved. Check that your device has free space.</value>
+  </data>
+  <data name="SaveFailedTitle" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="SaveToPhotos" xml:space="preserve">
+    <value>Save to Photos</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Search titles, categories, or tags</value>
+  </data>
+  <data name="Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ShareFailed" xml:space="preserve">
+    <value>The picture couldn't be shared.</value>
+  </data>
+  <data name="SmartFill" xml:space="preserve">
+    <value>Smart Fill</value>
+  </data>
+  <data name="SmartFillSubtitle" xml:space="preserve">
+    <value>Only color matching pixels</value>
+  </data>
+  <data name="Sort" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="SortEasiest" xml:space="preserve">
+    <value>Easiest</value>
+  </data>
+  <data name="SortFormat" xml:space="preserve">
+    <value>Sort: {0}</value>
+  </data>
+  <data name="SortHardest" xml:space="preserve">
+    <value>Hardest</value>
+  </data>
+  <data name="SortNewest" xml:space="preserve">
+    <value>Newest</value>
+  </data>
+  <data name="SortOldest" xml:space="preserve">
+    <value>Oldest</value>
+  </data>
+  <data name="SortRecent" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="SortTitle" xml:space="preserve">
+    <value>A–Z</value>
+  </data>
+  <data name="Sound" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="StartOver" xml:space="preserve">
+    <value>Start Over</value>
+  </data>
+  <data name="StatusCompleted" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="StatusInProgress" xml:space="preserve">
+    <value>In Progress</value>
+  </data>
+  <data name="StatusNotStarted" xml:space="preserve">
+    <value>Not Started</value>
+  </data>
+  <data name="StorageErrorMessage" xml:space="preserve">
+    <value>Good Pixel couldn't open its storage on this device. Free up some space or restart the app, then try again. Nothing has been deleted.</value>
+  </data>
+  <data name="StorageErrorTitle" xml:space="preserve">
+    <value>Storage problem</value>
+  </data>
+  <data name="TabArtwork" xml:space="preserve">
+    <value>My Artwork</value>
+  </data>
+  <data name="TabCreate" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="TabDiscover" xml:space="preserve">
+    <value>Discover</value>
+  </data>
+  <data name="TabSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Tagline" xml:space="preserve">
+    <value>COLOR BY PIXEL</value>
+  </data>
+  <data name="TodayAt" xml:space="preserve">
+    <value>Today, {0}</value>
+  </data>
+  <data name="UnavailableTitle" xml:space="preserve">
+    <value>Puzzle unavailable</value>
+  </data>
+  <data name="UnitBytes" xml:space="preserve">
+    <value>{0} bytes</value>
+  </data>
+  <data name="UnitGB" xml:space="preserve">
+    <value>{0} GB</value>
+  </data>
+  <data name="UnitKB" xml:space="preserve">
+    <value>{0} KB</value>
+  </data>
+  <data name="UnitMB" xml:space="preserve">
+    <value>{0} MB</value>
+  </data>
+  <data name="YesterdayAt" xml:space="preserve">
+    <value>Yesterday, {0}</value>
+  </data>
+</root>

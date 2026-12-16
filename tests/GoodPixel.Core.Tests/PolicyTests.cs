@@ -94,6 +94,8 @@ public class PolicyTests
         var nearly = Item("a", 1000, 2, correct: 999, started: true);
         Assert.Equal(99, nearly.Percent);
         Assert.Equal(ProgressStatus.InProgress, nearly.Status);
+        Assert.Equal(1, Item("a", 1000, 2, correct: 2, started: true).Percent);
+        Assert.Equal(0, Item("a", 1000, 2, correct: 0, started: true).Percent);
         var done = Item("a", 1000, 2, correct: 1000, started: true);
         Assert.Equal(100, done.Percent);
         Assert.Equal(ProgressStatus.Completed, done.Status);
