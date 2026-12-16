@@ -4,7 +4,10 @@ using Microsoft.Maui.Controls.Shapes;
 
 namespace GoodPixel.App.Controls;
 
-/// <summary>Library card: square thumbnail, title, category and difficulty dots. Built for CollectionView recycling.</summary>
+/// <summary>
+/// Library card: square thumbnail, title, category and difficulty dots; the My Artwork style instead shows the
+/// actual percent and a thin progress bar for in-progress art. Built for CollectionView recycling.
+/// </summary>
 public sealed class PuzzleTile : ContentView
 {
     private readonly PuzzleThumb _thumb = new();
@@ -13,9 +16,15 @@ public sealed class PuzzleTile : ContentView
     private readonly DifficultyDots _dots = new(Core.Difficulty.Beginner);
     private readonly Border _card;
     private readonly Func<bool> _suppressTap;
+    private readonly bool _artwork;
+    private readonly Label? _percent;
+    private readonly Grid? _bar;
+    private readonly BoxView? _barFill;
 
-    public PuzzleTile(Func<LibraryItem, Task> onTap, Func<LibraryItem, Task>? onLongPress = null, Func<LibraryItem, Task>? onMore = null)
+    public PuzzleTile(Func<LibraryItem, Task> onTap, Func<LibraryItem, Task>? onLongPress = null, Func<LibraryItem, Task>? onMore = null, bool artworkStyle = false)
     {
+        _artwork = artworkStyle;
+        _thumb.ShowPercent = !artworkStyle;
         _title = Ui.Text(string.Empty, 15, bold: true);
         _title.LineBreakMode = LineBreakMode.TailTruncation;
         _title.MaxLines = 1;
@@ -26,7 +35,25 @@ public sealed class PuzzleTile : ContentView
         var meta = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)], RowDefinitions = [new(GridLength.Auto), new(GridLength.Auto)], ColumnSpacing = 6, RowSpacing = 4 };
         meta.Add(_category, 0);
         meta.Add(_dots, 1);
-        var texts = new VerticalStackLayout { Spacing = 2, Padding = new Thickness(10, 8, 10, 10), Children = { _title, meta } };
+        var texts = new VerticalStackLayout { Spacing = 2, Padding = new Thickness(10, 8, 10, 10) };
+        if (artworkStyle)
+        {
+            _percent = Ui.Text(string.Empty, 14, bold: true, secondary: true);
+            _percent.VerticalOptions = LayoutOptions.Center;
+            var head = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)], ColumnSpacing = 6 };
+            head.Add(_title, 0);
+            head.Add(_percent, 1);
+            _barFill = new BoxView { CornerRadius = 3, HorizontalOptions = LayoutOptions.Start }.Themed(BoxView.ColorProperty, Theme.Accent);
+            _bar = new Grid { HeightRequest = 6, Margin = new Thickness(0, 6, 0, 2), Children = { new BoxView { CornerRadius = 3 }.Themed(BoxView.ColorProperty, Theme.AccentSoft), _barFill } };
+            _bar.SizeChanged += (_, _) => UpdateBar();
+            texts.Add(head);
+            texts.Add(_bar);
+        }
+        else
+        {
+            texts.Add(_title);
+            texts.Add(meta);
+        }
 
         // Narrow (3+ column phone) tiles stack the dots under the category instead of squeezing it.
         meta.SizeChanged += (_, _) =>
@@ -87,6 +114,23 @@ public sealed class PuzzleTile : ContentView
         _title.Text = item.Title;
         _category.Text = item.Category;
         _dots.Level = item.Difficulty;
+        if (_artwork)
+        {
+            var inProgress = item.Status == ProgressStatus.InProgress;
+            _percent!.Text = inProgress ? Labels.Format(GoodPixel.App.Resources.Strings.AppResources.PercentFormat, item.Percent) : string.Empty;
+            _percent.IsVisible = inProgress;
+            _bar!.IsVisible = inProgress;
+            UpdateBar();
+        }
+
         SemanticProperties.SetDescription(_card, Labels.Describe(item));
+    }
+
+    private void UpdateBar()
+    {
+        if (_bar is { Width: > 0 } && _barFill is not null && Item is { } item)
+        {
+            _barFill.WidthRequest = _bar.Width * Math.Clamp(item.Percent, 0, 100) / 100.0;
+        }
     }
 }

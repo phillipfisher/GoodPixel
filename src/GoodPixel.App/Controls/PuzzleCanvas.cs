@@ -117,8 +117,11 @@ public sealed class PuzzleCanvas : SKCanvasView
         InvalidateSurface();
     }
 
+    private bool _cancelled;
+
     public void CancelGestures()
     {
+        _cancelled = true;
         _gestures.Cancel();
         _holdTimer?.Stop();
     }
@@ -193,8 +196,16 @@ public sealed class PuzzleCanvas : SKCanvasView
     private void Handle(IReadOnlyList<GestureEvent> events)
     {
         var viewChanged = false;
-        foreach (var ev in events)
+        _cancelled = false;
+
+        // Snapshot: a paint can complete the puzzle and navigate, which cancels gestures and reuses the list.
+        foreach (var ev in events.ToArray())
         {
+            if (_cancelled)
+            {
+                break;
+            }
+
             switch (ev.Kind)
             {
                 case GestureEventKind.Tap:

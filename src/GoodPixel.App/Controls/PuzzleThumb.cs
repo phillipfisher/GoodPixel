@@ -37,6 +37,8 @@ public sealed class PuzzleThumb : SKCanvasView
 
     public bool ShowBadges { get; init; } = true;
 
+    public bool ShowPercent { get; set; } = true;
+
     private async void Load()
     {
         var item = Item;
@@ -101,7 +103,7 @@ public sealed class PuzzleThumb : SKCanvasView
             return;
         }
 
-        if (item.Status == ProgressStatus.InProgress)
+        if (item.Status == ProgressStatus.InProgress && ShowPercent)
         {
             DrawPercent(canvas, info, scale, item.Percent);
         }

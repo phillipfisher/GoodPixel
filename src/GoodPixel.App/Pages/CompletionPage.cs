@@ -37,8 +37,8 @@ public sealed class CompletionPage : AppPage
             Shadow = new Shadow { Radius = 18, Opacity = 0.2f, Offset = new Point(0, 4), Brush = new SolidColorBrush(Color.FromArgb("#5A3FB0")) },
         }.Themed(VisualElement.BackgroundColorProperty, Theme.Surface);
         var title = Ui.Title(celebrate ? AppResources.CompletionTitle : package.Metadata.Name, celebrate ? 34 : 26);
-        var save = Ui.Primary(AppResources.SaveToPhotos, SaveAsync);
-        var share = Ui.Secondary(AppResources.Share, ShareAsync);
+        var save = Ui.IconButton(Icons.Download, AppResources.SaveToPhotos, SaveAsync, primary: true);
+        var share = Ui.IconButton(Icons.Share, AppResources.Share, ShareAsync, primary: false);
         var done = Ui.Secondary(AppResources.Done, () => Nav.PopAsync());
         var buttons = new VerticalStackLayout { Spacing = 12, Children = { save, share, done }, MaximumWidthRequest = 460 };
         var column = new Grid
@@ -100,7 +100,7 @@ public sealed class CompletionPage : AppPage
         try
         {
             var png = await ExportAsync();
-            var result = await PlatformFilesFactory.Create().SaveToPhotosAsync(png, FileHelpers.FileTitle(_package.Metadata.Name, ".png"));
+            var result = await PlatformFilesFactory.Create().SaveToPhotosAsync(png, _package.Metadata.Name);
             switch (result)
             {
                 case FileOpResult.Done:

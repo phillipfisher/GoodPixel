@@ -180,6 +180,24 @@ public static class Ui
 
     public static Button Secondary(string text, Func<Task> onClick) => StyledButton(text, onClick, Theme.Surface, Theme.Text, outline: true);
 
+    /// <summary>Full-width pill button with a leading icon (Primary or outlined Secondary look).</summary>
+    public static Border IconButton(string icon, string text, Func<Task> onClick, bool primary)
+    {
+        var fg = primary ? Theme.OnAccent : Theme.Text;
+        var iv = new IconView(icon, 22) { VerticalOptions = LayoutOptions.Center }.Themed(IconView.ColorProperty, fg);
+        var label = new Label { Text = text, FontSize = 18, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center }.Themed(Label.TextColorProperty, fg);
+        var b = new Border
+        {
+            StrokeShape = new RoundRectangle { CornerRadius = 26 },
+            StrokeThickness = primary ? 0 : 1,
+            MinimumHeightRequest = 52,
+            Padding = new Thickness(20, 12),
+            Content = new HorizontalStackLayout { Spacing = 10, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Children = { iv, label } },
+        }.Themed(VisualElement.BackgroundColorProperty, primary ? Theme.Accent : Theme.Surface).Themed(Border.StrokeProperty, Theme.Divider);
+        MakeButton(b, text, onClick);
+        return b;
+    }
+
     public static Button Danger(string text, Func<Task> onClick) => StyledButton(text, onClick, Theme.Danger, Theme.OnAccent);
 
     public static Button DangerSoft(string text, Func<Task> onClick) => StyledButton(text, onClick, Theme.DangerSoft, Theme.Danger);

@@ -76,7 +76,7 @@ public sealed class ArtworkView : TabView
             ItemsLayout = _layout,
             Header = controls,
             SelectionMode = SelectionMode.None,
-            ItemTemplate = new DataTemplate(() => new PuzzleTile(OpenAsync, ActionsAsync, ActionsAsync)),
+            ItemTemplate = new DataTemplate(() => new PuzzleTile(OpenAsync, ActionsAsync, ActionsAsync, artworkStyle: true)),
             Margin = new Thickness(Theme.PagePadding - 6, 0),
         };
         _list.Scrolled += (_, _) => LongPress.CancelAll();
