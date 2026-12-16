@@ -54,6 +54,7 @@ App ID `com.phillipfisher.goodpixel`; iOS 15+, Android API 26+; five bundled cow
 
 ## Owner feedback after delivery (2026-12-16)
 - Selected-colour highlight uses one uniform darker grey for every remaining target cell (replaces the two-shade checker that `docs/01-product.md` allowed).
+- Sound reported silent on the Android emulator. Verified on the emulator: SoundPool players start on each paint, STREAM_MUSIC is at max on the speaker, and ringer mode is normal, so the silence is host/emulator audio output, not the app. Hardening: the low mistake tone now carries harmonics so small phone speakers reproduce it; the clip cache moved to `sounds-v2` so updated tones replace the old ones. Audible output still needs checking on a physical device.
 
 ## Known deviations from the design boards (written spec wins)
 - Accessibility rows are informational (no chevrons) because they reflect system settings.

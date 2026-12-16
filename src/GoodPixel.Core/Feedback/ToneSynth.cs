@@ -38,8 +38,10 @@ public static class ToneSynth
     private static double Bell(double t, double freq, double decay) =>
         t < 0 ? 0 : Math.Sin(2 * Math.PI * freq * t) * Math.Exp(-decay * t) * Attack(t);
 
+    // Harmonics carry the low "dull" pitch on small phone speakers that cannot reproduce the ~200 Hz fundamental.
     private static double Soft(double t, double freq, double decay) =>
-        t < 0 ? 0 : ((Math.Sin(2 * Math.PI * freq * t) * 0.8) + (Math.Sin(4 * Math.PI * freq * t) * 0.12)) * Math.Exp(-decay * t) * Attack(t) * 0.3;
+        t < 0 ? 0 : ((Math.Sin(2 * Math.PI * freq * t) * 0.6) + (Math.Sin(4 * Math.PI * freq * t) * 0.32)
+            + (Math.Sin(6 * Math.PI * freq * t) * 0.18) + (Math.Sin(8 * Math.PI * freq * t) * 0.07)) * Math.Exp(-decay * t) * Attack(t) * 0.3;
 
     private static double Attack(double t) => Math.Min(1, t / 0.004);
 

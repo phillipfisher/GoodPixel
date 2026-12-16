@@ -69,7 +69,7 @@ public sealed class FeedbackService
     {
         try
         {
-            var dir = Path.Combine(FileSystem.Current.CacheDirectory, "sounds-v1");
+            var dir = Path.Combine(FileSystem.Current.CacheDirectory, "sounds-v2");
             Directory.CreateDirectory(dir);
             var files = new Dictionary<FeedbackKind, string>();
             foreach (var kind in Enum.GetValues<FeedbackKind>())

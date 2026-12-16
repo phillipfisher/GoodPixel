@@ -34,6 +34,31 @@ public class ToneSynthTests
         Assert.True(CrossingsPerSecond(mistake[..2000]) < CrossingsPerSecond(correct[..2000]) / 3);
     }
 
+    [Fact]
+    public void Mistake_has_energy_small_speakers_can_reproduce()
+    {
+        var mistake = Samples(ToneSynth.Create(FeedbackKind.Mistake))[..4000];
+        var fundamental = Power(mistake, 196);
+        var harmonics = Power(mistake, 392) + Power(mistake, 588);
+        Assert.True(harmonics > fundamental * 0.3, $"harmonics {harmonics:E2} vs fundamental {fundamental:E2}");
+    }
+
+    private static double Power(short[] s, double freq)
+    {
+        // Goertzel single-bin power.
+        var w = 2 * Math.PI * freq / ToneSynth.SampleRate;
+        var coeff = 2 * Math.Cos(w);
+        double q1 = 0, q2 = 0;
+        foreach (var x in s)
+        {
+            var q0 = (coeff * q1) - q2 + x;
+            q2 = q1;
+            q1 = q0;
+        }
+
+        return (q1 * q1) + (q2 * q2) - (coeff * q1 * q2);
+    }
+
     private static short[] Samples(byte[] wav)
     {
         var s = new short[(wav.Length - 44) / 2];
