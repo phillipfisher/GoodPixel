@@ -15,7 +15,7 @@ public class SubPage : AppPage
         _column = new VerticalStackLayout
         {
             Spacing = Theme.Gap + 4,
-            Padding = new Thickness(Theme.PagePadding, 4, Theme.PagePadding, 32),
+            Padding = new Thickness(Theme.PagePadding, 4, Theme.PagePadding, 110),
             MaximumWidthRequest = Theme.MaxContentWidth,
         };
         Scroll = new ScrollView { Content = _column };
@@ -23,6 +23,9 @@ public class SubPage : AppPage
         var header = Ui.Header(section, OnBackAsync);
         header.MaximumWidthRequest = Theme.MaxContentWidth;
         grid.Add(header, 0, 0);
+
+        // Decorative backdrop; content scrolls over it and the column's bottom padding keeps the last item clear.
+        grid.Add(new Controls.LandscapeFooter(100), 0, 1);
         grid.Add(Scroll, 0, 1);
         Body = grid;
     }

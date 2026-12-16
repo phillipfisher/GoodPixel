@@ -43,6 +43,27 @@
   <data name="A11yTab" xml:space="preserve">
     <value>{0} tab</value>
   </data>
+  <data name="AboutGoodPixel" xml:space="preserve">
+    <value>About Good Pixel</value>
+  </data>
+  <data name="AboutPhotosNote" xml:space="preserve">
+    <value>Personal photos and progress stay on this device.</value>
+  </data>
+  <data name="AboutSubtitleFormat" xml:space="preserve">
+    <value>Version {0} • Credits • Open Format</value>
+  </data>
+  <data name="AboutTagline" xml:space="preserve">
+    <value>Free. No ads. No accounts.</value>
+  </data>
+  <data name="AboutTitleFormat" xml:space="preserve">
+    <value>Good Pixel {0}</value>
+  </data>
+  <data name="Accessibility" xml:space="preserve">
+    <value>Accessibility</value>
+  </data>
+  <data name="AccessibilitySubtitle" xml:space="preserve">
+    <value>Text size, color options, and more</value>
+  </data>
   <data name="ActionFailed" xml:space="preserve">
     <value>Something went wrong. Please try again.</value>
   </data>
@@ -58,6 +79,15 @@
   <data name="AlreadyImportedTitle" xml:space="preserve">
     <value>Already on this device</value>
   </data>
+  <data name="AlreadyUpToDate" xml:space="preserve">
+    <value>Already up to date</value>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="AppearanceSubtitle" xml:space="preserve">
+    <value>Light / Dark / System</value>
+  </data>
   <data name="Apply" xml:space="preserve">
     <value>Apply</value>
   </data>
@@ -70,14 +100,68 @@
   <data name="ArtworkFilterEmptyText" xml:space="preserve">
     <value>Try another filter to see your other artwork.</value>
   </data>
+  <data name="ArtworkToAdd" xml:space="preserve">
+    <value>Artwork to add</value>
+  </data>
+  <data name="AutomaticDownloads" xml:space="preserve">
+    <value>Automatic Downloads</value>
+  </data>
+  <data name="AutomaticDownloadsSubtitle" xml:space="preserve">
+    <value>Download new puzzles when available</value>
+  </data>
+  <data name="AvailableStorage" xml:space="preserve">
+    <value>Available device storage</value>
+  </data>
   <data name="Back" xml:space="preserve">
     <value>Back</value>
+  </data>
+  <data name="BackupFailedMessage" xml:space="preserve">
+    <value>The backup couldn't be written. Check that your device has free space and try again.</value>
+  </data>
+  <data name="BackupFailedTitle" xml:space="preserve">
+    <value>Couldn't create backup</value>
+  </data>
+  <data name="BackupPrivacyNote" xml:space="preserve">
+    <value>Backups can include puzzles made from your family photos. Keep them somewhere private and share them only with people you trust.</value>
+  </data>
+  <data name="BackupRestore" xml:space="preserve">
+    <value>Backup &amp; Restore</value>
+  </data>
+  <data name="BackupRestoreSubtitle" xml:space="preserve">
+    <value>Save or restore your puzzles and progress</value>
+  </data>
+  <data name="BackupSaved" xml:space="preserve">
+    <value>Backup saved</value>
+  </data>
+  <data name="BackupSubtitle" xml:space="preserve">
+    <value>Includes personal puzzles, downloaded puzzles, progress and settings.</value>
+  </data>
+  <data name="BundledPuzzles" xml:space="preserve">
+    <value>Bundled puzzles</value>
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
   <data name="Category" xml:space="preserve">
     <value>Category</value>
+  </data>
+  <data name="CellularDownloads" xml:space="preserve">
+    <value>Allow Cellular Downloads</value>
+  </data>
+  <data name="CellularDownloadsSubtitle" xml:space="preserve">
+    <value>Use cellular data for downloads</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Checking for new puzzles…</value>
+  </data>
+  <data name="CheckNow" xml:space="preserve">
+    <value>Check for New Puzzles Now</value>
+  </data>
+  <data name="ChooseColors" xml:space="preserve">
+    <value>You choose the colors</value>
+  </data>
+  <data name="ChooseColorsSubtitle" xml:space="preserve">
+    <value>Colors never change by themselves. Finished colors stay in place.</value>
   </data>
   <data name="ChooseDifficultySubtitle" xml:space="preserve">
     <value>Pick a detail level for your puzzle.</value>
@@ -93,6 +177,24 @@
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Clear</value>
+  </data>
+  <data name="ClearCompleted" xml:space="preserve">
+    <value>Clear completed artwork</value>
+  </data>
+  <data name="ClearCompletedButton" xml:space="preserve">
+    <value>Clear Completed</value>
+  </data>
+  <data name="ClearCompletedMessage" xml:space="preserve">
+    <value>Completed progress will be removed. Your original puzzles will remain available to play again.</value>
+  </data>
+  <data name="ClearCompletedSubtitle" xml:space="preserve">
+    <value>Remove progress from completed puzzles</value>
+  </data>
+  <data name="ClearCompletedTitle" xml:space="preserve">
+    <value>Clear completed artwork?</value>
+  </data>
+  <data name="ClearedFormat" xml:space="preserve">
+    <value>Cleared: {0}</value>
   </data>
   <data name="ClearFilters" xml:space="preserve">
     <value>Clear Filters</value>
@@ -112,6 +214,9 @@
   <data name="Continue" xml:space="preserve">
     <value>Continue</value>
   </data>
+  <data name="CreateAPuzzle" xml:space="preserve">
+    <value>Create a Puzzle</value>
+  </data>
   <data name="CreateFailedMessage" xml:space="preserve">
     <value>Something went wrong while saving the puzzle. Your photo was not stored. Please try again.</value>
   </data>
@@ -123,6 +228,18 @@
   </data>
   <data name="CreatePuzzle" xml:space="preserve">
     <value>Create Puzzle</value>
+  </data>
+  <data name="CreationsPageSubtitle" xml:space="preserve">
+    <value>Puzzles you made from photos or imported.</value>
+  </data>
+  <data name="CreationsSummaryFormat" xml:space="preserve">
+    <value>{0} • {1}</value>
+  </data>
+  <data name="Credits" xml:space="preserve">
+    <value>Credits</value>
+  </data>
+  <data name="CreditsText" xml:space="preserve">
+    <value>Made by Phillip Fisher for family and friends. Puzzle art, icons and sounds are original to Good Pixel.</value>
   </data>
   <data name="CropSubtitle" xml:space="preserve">
     <value>Pinch and drag to fit</value>
@@ -169,6 +286,9 @@
   <data name="DifficultyMedium" xml:space="preserve">
     <value>Medium</value>
   </data>
+  <data name="DimensionsFormat" xml:space="preserve">
+    <value>{0} × {1}</value>
+  </data>
   <data name="DiscoverEmptyText" xml:space="preserve">
     <value>Puzzles will appear here when they're available on this device.</value>
   </data>
@@ -181,8 +301,86 @@
   <data name="Done" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="DownloadedPuzzles" xml:space="preserve">
+    <value>Downloaded puzzles</value>
+  </data>
+  <data name="DownloadLimit" xml:space="preserve">
+    <value>Download storage limit</value>
+  </data>
+  <data name="DownloadLimitSubtitle" xml:space="preserve">
+    <value>Maximum space for downloaded puzzles</value>
+  </data>
+  <data name="DownloadsContent" xml:space="preserve">
+    <value>Downloads &amp; Content</value>
+  </data>
+  <data name="DownloadsContentSubtitle" xml:space="preserve">
+    <value>Automatic downloads, cellular data, and updates</value>
+  </data>
+  <data name="DownloadsPauseNote" xml:space="preserve">
+    <value>Downloads pause at your storage limit.</value>
+  </data>
+  <data name="DownloadsTitleSubtitle" xml:space="preserve">
+    <value>Get new puzzles and keep your content up to date.</value>
+  </data>
+  <data name="DragToMove" xml:space="preserve">
+    <value>Drag to move</value>
+  </data>
+  <data name="DragToMoveSubtitle" xml:space="preserve">
+    <value>Drag the puzzle with one finger to pan.</value>
+  </data>
+  <data name="ExportBackup" xml:space="preserve">
+    <value>Export Backup</value>
+  </data>
+  <data name="ExportBackupSubtitle" xml:space="preserve">
+    <value>Save a backup file you control</value>
+  </data>
   <data name="Filters" xml:space="preserve">
     <value>Filters</value>
+  </data>
+  <data name="FollowTextSize" xml:space="preserve">
+    <value>Follow system text size</value>
+  </data>
+  <data name="FollowTextSizeSubtitle" xml:space="preserve">
+    <value>Uses your device's text size.</value>
+  </data>
+  <data name="FormatPageSubtitle" xml:space="preserve">
+    <value>Puzzles anyone can open, read and make.</value>
+  </data>
+  <data name="FormatSection1" xml:space="preserve">
+    <value>A .goodpixel file</value>
+  </data>
+  <data name="FormatSection2" xml:space="preserve">
+    <value>Your progress</value>
+  </data>
+  <data name="FormatSection3" xml:space="preserve">
+    <value>Official puzzles</value>
+  </data>
+  <data name="FormatSection4" xml:space="preserve">
+    <value>Full specification</value>
+  </data>
+  <data name="FormatText1" xml:space="preserve">
+    <value>Each puzzle is an ordinary ZIP file holding manifest.json, puzzle.json (title, category, tags, palette and publish date) and images/original.png. Every pixel of the PNG is one square of the puzzle; transparent pixels aren't part of it.</value>
+  </data>
+  <data name="FormatText2" xml:space="preserve">
+    <value>Progress is saved separately as a PNG with a small JSON file, so puzzle files are never changed. Backups are ZIP files with the .goodpixelbackup extension.</value>
+  </data>
+  <data name="FormatText3" xml:space="preserve">
+    <value>Official puzzles are published permanently on Arweave. Before one appears, Good Pixel checks on this device that it was signed by the publisher's address and that its bytes match. Files themselves carry no signature or secret.</value>
+  </data>
+  <data name="FormatText4" xml:space="preserve">
+    <value>The complete format, with examples and test files, is in docs/03-format.md in the Good Pixel source code.</value>
+  </data>
+  <data name="FreedFormat" xml:space="preserve">
+    <value>Freed {0}</value>
+  </data>
+  <data name="Gameplay" xml:space="preserve">
+    <value>Gameplay</value>
+  </data>
+  <data name="GameplayPageSubtitle" xml:space="preserve">
+    <value>Controls, behavior, and display</value>
+  </data>
+  <data name="GameplaySubtitle" xml:space="preserve">
+    <value>Controls, behavior, and display options</value>
   </data>
   <data name="GeneratedFormat" xml:space="preserve">
     <value>{0} × {1} • {2} colors • {3}</value>
@@ -190,8 +388,23 @@
   <data name="Generating" xml:space="preserve">
     <value>Creating preview…</value>
   </data>
+  <data name="GridPreviewDescription" xml:space="preserve">
+    <value>Preview: standard grid lines and higher contrast grid lines</value>
+  </data>
   <data name="Haptics" xml:space="preserve">
     <value>Haptics</value>
+  </data>
+  <data name="HighContrastGrid" xml:space="preserve">
+    <value>Higher contrast grid</value>
+  </data>
+  <data name="HighContrastGridSubtitle" xml:space="preserve">
+    <value>Use darker, thicker grid lines.</value>
+  </data>
+  <data name="HoldToPaint" xml:space="preserve">
+    <value>Hold to paint (250 ms)</value>
+  </data>
+  <data name="HoldToPaintSubtitle" xml:space="preserve">
+    <value>Hold a pixel for 250 ms, then drag to keep painting.</value>
   </data>
   <data name="ImportConflict" xml:space="preserve">
     <value>A different puzzle with the same ID is already on this device. Your existing puzzle was kept unchanged.</value>
@@ -223,8 +436,53 @@
   <data name="ImportTooLarge" xml:space="preserve">
     <value>This file is too large to be a Good Pixel puzzle.</value>
   </data>
+  <data name="InvalidBackupMessage" xml:space="preserve">
+    <value>This file isn't a Good Pixel backup, or it is damaged. Nothing was changed.</value>
+  </data>
+  <data name="InvalidBackupTitle" xml:space="preserve">
+    <value>Not a valid backup</value>
+  </data>
+  <data name="LastCheckedFormat" xml:space="preserve">
+    <value>Last checked: {0}</value>
+  </data>
+  <data name="LicenseAssets" xml:space="preserve">
+    <value>Puzzle art, icons, sounds and the Good Pixel logo are original to this project. No third-party art or fonts are bundled; text uses your device's system font.</value>
+  </data>
+  <data name="LicenseDotnet" xml:space="preserve">
+    <value>.NET, .NET MAUI and Microsoft.Extensions libraries — MIT License. Copyright © .NET Foundation and Contributors.</value>
+  </data>
+  <data name="LicenseGoodPixel" xml:space="preserve">
+    <value>Good Pixel source code is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). Copyright © Phillip Fisher.</value>
+  </data>
+  <data name="LicenseSkia" xml:space="preserve">
+    <value>Skia — BSD 3-Clause License. Copyright © Google LLC. Skia includes libraries such as libpng, zlib, libjpeg-turbo, libwebp, FreeType and expat under their own permissive licenses.</value>
+  </data>
+  <data name="LicenseSkiaSharp" xml:space="preserve">
+    <value>SkiaSharp — MIT License. Copyright © Microsoft Corporation and Xamarin Inc.</value>
+  </data>
+  <data name="LicensesSubtitle" xml:space="preserve">
+    <value>Good Pixel is built with these open-source projects.</value>
+  </data>
+  <data name="ManagePersonalCreations" xml:space="preserve">
+    <value>Manage personal creations</value>
+  </data>
+  <data name="ManageStorage" xml:space="preserve">
+    <value>Manage Storage</value>
+  </data>
+  <data name="ManageStorageSubtitle" xml:space="preserve">
+    <value>Usage, limits, and clear completed artwork</value>
+  </data>
+  <data name="MergeBackup" xml:space="preserve">
+    <value>Merge Backup</value>
+  </data>
   <data name="MoreActions" xml:space="preserve">
     <value>More actions</value>
+  </data>
+  <data name="MyCreations" xml:space="preserve">
+    <value>My Creations</value>
+  </data>
+  <data name="MyCreationsSubtitle" xml:space="preserve">
+    <value>Manage or delete your custom puzzles</value>
   </data>
   <data name="Never" xml:space="preserve">
     <value>Never</value>
@@ -232,8 +490,23 @@
   <data name="Next" xml:space="preserve">
     <value>Next</value>
   </data>
+  <data name="NoAccountNote" xml:space="preserve">
+    <value>No account or internet required.</value>
+  </data>
   <data name="NoCompletedTitle" xml:space="preserve">
     <value>Nothing completed yet</value>
+  </data>
+  <data name="NoCreationsText" xml:space="preserve">
+    <value>Puzzles you make from photos or import from .goodpixel files will appear here.</value>
+  </data>
+  <data name="NoCreationsTitle" xml:space="preserve">
+    <value>No creations yet</value>
+  </data>
+  <data name="NoDownloadsText" xml:space="preserve">
+    <value>Puzzles downloaded from the official library will appear here. Included puzzles can't be removed.</value>
+  </data>
+  <data name="NoDownloadsTitle" xml:space="preserve">
+    <value>No downloaded puzzles</value>
   </data>
   <data name="NoInProgressTitle" xml:space="preserve">
     <value>Nothing in progress</value>
@@ -243,6 +516,9 @@
   </data>
   <data name="NoResultsTitle" xml:space="preserve">
     <value>No puzzles found</value>
+  </data>
+  <data name="NothingCompletedMessage" xml:space="preserve">
+    <value>There's no completed artwork to clear.</value>
   </data>
   <data name="NotNow" xml:space="preserve">
     <value>Not now</value>
@@ -259,6 +535,9 @@
   <data name="Ok" xml:space="preserve">
     <value>OK</value>
   </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
   <data name="OpenFailedMessage" xml:space="preserve">
     <value>This puzzle file couldn't be read. It may be damaged.</value>
   </data>
@@ -268,8 +547,17 @@
   <data name="OpeningPhoto" xml:space="preserve">
     <value>Opening photo…</value>
   </data>
+  <data name="OpenPuzzleFormat" xml:space="preserve">
+    <value>Open Puzzle Format</value>
+  </data>
+  <data name="OpenSourceLicenses" xml:space="preserve">
+    <value>Open-Source Licenses</value>
+  </data>
   <data name="PercentFormat" xml:space="preserve">
     <value>{0}%</value>
+  </data>
+  <data name="PersonalCreations" xml:space="preserve">
+    <value>Personal creations</value>
   </data>
   <data name="PhotoPickerUnavailable" xml:space="preserve">
     <value>Choosing photos isn't available on this device.</value>
@@ -289,8 +577,17 @@
   <data name="PhotoUnsupportedTitle" xml:space="preserve">
     <value>Can't use this photo</value>
   </data>
+  <data name="PinchToZoom" xml:space="preserve">
+    <value>Pinch to zoom</value>
+  </data>
+  <data name="PinchToZoomSubtitle" xml:space="preserve">
+    <value>Pinch in or out with two fingers to zoom.</value>
+  </data>
   <data name="Play" xml:space="preserve">
     <value>Play</value>
+  </data>
+  <data name="PreparingBackup" xml:space="preserve">
+    <value>Preparing backup…</value>
   </data>
   <data name="PresetA11yFormat" xml:space="preserve">
     <value>{0}, {1} by {1}, {2} colors</value>
@@ -307,6 +604,51 @@
   <data name="PreviewTitle" xml:space="preserve">
     <value>Puzzle preview</value>
   </data>
+  <data name="Privacy" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="PrivacyPageSubtitle" xml:space="preserve">
+    <value>Your pictures and progress stay yours.</value>
+  </data>
+  <data name="PrivacySection1" xml:space="preserve">
+    <value>On this device</value>
+  </data>
+  <data name="PrivacySection2" xml:space="preserve">
+    <value>No tracking</value>
+  </data>
+  <data name="PrivacySection3" xml:space="preserve">
+    <value>Official downloads only</value>
+  </data>
+  <data name="PrivacySection4" xml:space="preserve">
+    <value>Permissions</value>
+  </data>
+  <data name="PrivacySection5" xml:space="preserve">
+    <value>Sharing and backups</value>
+  </data>
+  <data name="PrivacySection6" xml:space="preserve">
+    <value>For everyone</value>
+  </data>
+  <data name="PrivacySubtitle" xml:space="preserve">
+    <value>Data, permissions, and offline use</value>
+  </data>
+  <data name="PrivacyText1" xml:space="preserve">
+    <value>Photos you choose are turned into puzzles right here. The original photo and its location data are never saved — only the finished pixel puzzle. Puzzles, progress and settings stay in Good Pixel's private storage.</value>
+  </data>
+  <data name="PrivacyText2" xml:space="preserve">
+    <value>No accounts, ads, analytics, trackers or profiles. Good Pixel never sends your photos, puzzles, progress or settings anywhere.</value>
+  </data>
+  <data name="PrivacyText3" xml:space="preserve">
+    <value>When official downloads are on, Good Pixel asks public Arweave gateways for new official puzzles over HTTPS. Like any website, a gateway can see your device's internet address. Nothing about you or your library is sent, and each puzzle is verified on this device before it appears.</value>
+  </data>
+  <data name="PrivacyText4" xml:space="preserve">
+    <value>Photos: only the photo you pick in the system picker. Save to Photos: add-only access, asked the first time you save. Internet: only for official downloads. Good Pixel never asks for your camera, contacts, location or microphone.</value>
+  </data>
+  <data name="PrivacyText5" xml:space="preserve">
+    <value>Puzzle files, pictures and backups you share or export leave Good Pixel and may contain puzzles made from family photos. Share them only with people you trust. Android cloud backup is turned off for Good Pixel; on iPhone and iPad your device backup may include its data, depending on your settings.</value>
+  </data>
+  <data name="PrivacyText6" xml:space="preserve">
+    <value>Good Pixel is for all ages: no chat, purchases or social features. The full privacy policy is included with the Good Pixel source code (PRIVACY.md).</value>
+  </data>
   <data name="Progress" xml:space="preserve">
     <value>Progress</value>
   </data>
@@ -319,11 +661,56 @@
   <data name="ProgressRecovered" xml:space="preserve">
     <value>Restored your most recent saved progress.</value>
   </data>
+  <data name="ProgressToMerge" xml:space="preserve">
+    <value>Progress to merge</value>
+  </data>
+  <data name="PuzzlesOne" xml:space="preserve">
+    <value>{0} puzzle</value>
+  </data>
+  <data name="PuzzlesOther" xml:space="preserve">
+    <value>{0} puzzles</value>
+  </data>
   <data name="PuzzleTitle" xml:space="preserve">
     <value>Title</value>
   </data>
   <data name="QuickSettings" xml:space="preserve">
     <value>Quick settings</value>
+  </data>
+  <data name="QuickSettingsNote" xml:space="preserve">
+    <value>Sound, haptics and Smart Fill are also next to the palette: tap the small gear or swipe right.</value>
+  </data>
+  <data name="QuotaBelowUsage" xml:space="preserve">
+    <value>You're already using more than this limit. New downloads will wait until you free up space.</value>
+  </data>
+  <data name="ReadingBackup" xml:space="preserve">
+    <value>Reading backup…</value>
+  </data>
+  <data name="ReduceMotion" xml:space="preserve">
+    <value>Reduce motion</value>
+  </data>
+  <data name="ReduceMotionOff" xml:space="preserve">
+    <value>Follows your device setting (currently off).</value>
+  </data>
+  <data name="ReduceMotionOn" xml:space="preserve">
+    <value>Follows your device setting (currently on).</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RemoveDownloads" xml:space="preserve">
+    <value>Remove downloaded puzzles</value>
+  </data>
+  <data name="RemoveDownloadsMessageFormat" xml:space="preserve">
+    <value>This frees about {0}. Your progress is kept, and the puzzles can be downloaded again when they're available.</value>
+  </data>
+  <data name="RemoveDownloadsSubtitle" xml:space="preserve">
+    <value>Free up space. Your progress is kept.</value>
+  </data>
+  <data name="RemoveDownloadsTitle" xml:space="preserve">
+    <value>Remove downloads?</value>
+  </data>
+  <data name="RemoveSelectedFormat" xml:space="preserve">
+    <value>Remove Selected ({0})</value>
   </data>
   <data name="Resolution" xml:space="preserve">
     <value>Resolution</value>
@@ -340,11 +727,73 @@
   <data name="RestartTitle" xml:space="preserve">
     <value>Restart puzzle?</value>
   </data>
+  <data name="RestoreBackup" xml:space="preserve">
+    <value>Restore Backup</value>
+  </data>
+  <data name="RestoreBackupSubtitle" xml:space="preserve">
+    <value>Merge a backup into this device</value>
+  </data>
+  <data name="RestoreConflicts" xml:space="preserve">
+    <value>Kept your version</value>
+  </data>
+  <data name="RestoreConflictsSubtitle" xml:space="preserve">
+    <value>A different puzzle with the same ID is already on this device.</value>
+  </data>
+  <data name="RestoreDoneConflictsFormat" xml:space="preserve">
+    <value>Kept your version: {0}</value>
+  </data>
+  <data name="RestoreDoneFormat" xml:space="preserve">
+    <value>Artwork added: {0}
+Progress merged: {1}
+Already up to date: {2}</value>
+  </data>
+  <data name="RestoreDoneSettings" xml:space="preserve">
+    <value>Settings restored.</value>
+  </data>
+  <data name="RestoreDoneSkippedFormat" xml:space="preserve">
+    <value>Couldn't be restored: {0}</value>
+  </data>
+  <data name="RestoreDoneTitle" xml:space="preserve">
+    <value>Backup restored</value>
+  </data>
+  <data name="RestoreFailedMessage" xml:space="preserve">
+    <value>Something went wrong, so nothing was changed. Check that your device has free space and try again.</value>
+  </data>
+  <data name="RestoreFailedTitle" xml:space="preserve">
+    <value>Couldn't restore backup</value>
+  </data>
   <data name="RestoreFromSettings" xml:space="preserve">
     <value>To restore this backup, open Settings, then Backup &amp; Restore.</value>
   </data>
+  <data name="RestoreMergeNote" xml:space="preserve">
+    <value>Duplicate puzzles keep the version with more correct pixels. Nothing on this device is removed.</value>
+  </data>
+  <data name="RestoreNoSpaceFormat" xml:space="preserve">
+    <value>Not enough free space. Free up about {0} and try again.</value>
+  </data>
+  <data name="RestoreNothingNew" xml:space="preserve">
+    <value>Everything in this backup is already on this device.</value>
+  </data>
+  <data name="RestoreReviewSubtitle" xml:space="preserve">
+    <value>Review the backup and merge it with your current library.</value>
+  </data>
+  <data name="RestoreSettings" xml:space="preserve">
+    <value>Restore settings</value>
+  </data>
+  <data name="RestoreSettingsSubtitle" xml:space="preserve">
+    <value>Appearance, sound, haptics, Smart Fill and download preferences</value>
+  </data>
+  <data name="RestoreSkipped" xml:space="preserve">
+    <value>Can't be restored</value>
+  </data>
+  <data name="RestoreSkippedSubtitle" xml:space="preserve">
+    <value>Damaged, withdrawn, or unverified puzzles are skipped.</value>
+  </data>
   <data name="RestoreTitle" xml:space="preserve">
     <value>Restore backup</value>
+  </data>
+  <data name="Restoring" xml:space="preserve">
+    <value>Restoring…</value>
   </data>
   <data name="RevokedMessage" xml:space="preserve">
     <value>This puzzle has been withdrawn by its publisher and can no longer be played. Its progress has been removed.</value>
@@ -358,17 +807,32 @@
   <data name="SaveFailedTitle" xml:space="preserve">
     <value>Something went wrong</value>
   </data>
+  <data name="SaveToFiles" xml:space="preserve">
+    <value>Save to Files</value>
+  </data>
   <data name="SaveToPhotos" xml:space="preserve">
     <value>Save to Photos</value>
   </data>
+  <data name="ScreenReaderNote" xml:space="preserve">
+    <value>Every control has a screen reader label, and colors are always identified by number, not only by color.</value>
+  </data>
   <data name="SearchPlaceholder" xml:space="preserve">
     <value>Search titles, categories, or tags</value>
+  </data>
+  <data name="SelectAll" xml:space="preserve">
+    <value>Select All</value>
+  </data>
+  <data name="SelectToRemove" xml:space="preserve">
+    <value>Select puzzles to remove</value>
   </data>
   <data name="Share" xml:space="preserve">
     <value>Share</value>
   </data>
   <data name="ShareFailed" xml:space="preserve">
     <value>The picture couldn't be shared.</value>
+  </data>
+  <data name="SharePuzzleFile" xml:space="preserve">
+    <value>Share Puzzle File</value>
   </data>
   <data name="SizeFormat" xml:space="preserve">
     <value>{0} × {0}</value>
@@ -406,6 +870,12 @@
   <data name="Sound" xml:space="preserve">
     <value>Sound</value>
   </data>
+  <data name="SpaceNeeded" xml:space="preserve">
+    <value>Space needed</value>
+  </data>
+  <data name="SpaceNeededFormat" xml:space="preserve">
+    <value>{0} of {1} available</value>
+  </data>
   <data name="StartOver" xml:space="preserve">
     <value>Start Over</value>
   </data>
@@ -424,6 +894,48 @@
   <data name="StorageErrorTitle" xml:space="preserve">
     <value>Storage problem</value>
   </data>
+  <data name="StorageLimitNote" xml:space="preserve">
+    <value>Downloads stop at the limit. Nothing is ever deleted automatically.</value>
+  </data>
+  <data name="StorageSubtitle" xml:space="preserve">
+    <value>See storage usage and keep things tidy.</value>
+  </data>
+  <data name="StorageUsedFormat" xml:space="preserve">
+    <value>{0} used</value>
+  </data>
+  <data name="SyncDownloadedFormat" xml:space="preserve">
+    <value>New puzzles downloaded: {0}</value>
+  </data>
+  <data name="SyncError" xml:space="preserve">
+    <value>Couldn't check for new puzzles. Please try again later.</value>
+  </data>
+  <data name="SyncGatewaysUnavailable" xml:space="preserve">
+    <value>Couldn't reach the puzzle library right now. Please try again later.</value>
+  </data>
+  <data name="SyncNotConfigured" xml:space="preserve">
+    <value>Official downloads aren't set up in this version yet. Included puzzles and your own creations always work offline.</value>
+  </data>
+  <data name="SyncOffline" xml:space="preserve">
+    <value>You're offline. Puzzles on this device still work.</value>
+  </data>
+  <data name="SyncPartial" xml:space="preserve">
+    <value>Some puzzles couldn't be checked. They'll be tried again later.</value>
+  </data>
+  <data name="SyncPendingFormat" xml:space="preserve">
+    <value>Arriving soon: {0}</value>
+  </data>
+  <data name="SyncUpToDate" xml:space="preserve">
+    <value>You're up to date.</value>
+  </data>
+  <data name="SyncWaitingQuotaFormat" xml:space="preserve">
+    <value>Paused at your storage limit: {0}</value>
+  </data>
+  <data name="SyncWaitingWifiFormat" xml:space="preserve">
+    <value>Waiting for Wi-Fi: {0}</value>
+  </data>
+  <data name="SyncWifiRequired" xml:space="preserve">
+    <value>Connect to Wi-Fi to download new puzzles, or allow cellular downloads.</value>
+  </data>
   <data name="TabArtwork" xml:space="preserve">
     <value>My Artwork</value>
   </data>
@@ -438,6 +950,30 @@
   </data>
   <data name="Tagline" xml:space="preserve">
     <value>COLOR BY PIXEL</value>
+  </data>
+  <data name="TapToColor" xml:space="preserve">
+    <value>Tap to color</value>
+  </data>
+  <data name="TapToColorSubtitle" xml:space="preserve">
+    <value>Tap a numbered pixel to fill it.</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="ThemeDarkSubtitle" xml:space="preserve">
+    <value>Always dark mode</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeLightSubtitle" xml:space="preserve">
+    <value>Always light mode</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="ThemeSystemSubtitle" xml:space="preserve">
+    <value>Match device setting</value>
   </data>
   <data name="TitlePlaceholder" xml:space="preserve">
     <value>Puzzle title</value>
@@ -459,6 +995,12 @@
   </data>
   <data name="UnitMB" xml:space="preserve">
     <value>{0} MB</value>
+  </data>
+  <data name="Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Unlimited" xml:space="preserve">
+    <value>Unlimited</value>
   </data>
   <data name="ViewArtwork" xml:space="preserve">
     <value>View Artwork</value>
