@@ -60,8 +60,11 @@ internal sealed class IosAudio : IAudioOutput
 
 internal sealed class IosHaptics : IHapticOutput
 {
+    // The style-based constructor remains the only option on iOS 15-17.4 (our minimum is 15).
+#pragma warning disable CA1422
     private readonly UIImpactFeedbackGenerator _light = new(UIImpactFeedbackStyle.Light);
     private readonly UIImpactFeedbackGenerator _soft = new(UIImpactFeedbackStyle.Soft);
+#pragma warning restore CA1422
     private readonly UISelectionFeedbackGenerator _selection = new();
     private readonly UINotificationFeedbackGenerator _notify = new();
 

@@ -20,8 +20,8 @@
     <!-- Localized strings: strongly typed accessor generated at build time from Resources/Strings/AppResources.resx. -->
     <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <!-- UI code: per-call resource formatting and app-lifetime singletons are intentional; SKPathBuilder migration is cosmetic. -->
-    <NoWarn>$(NoWarn);CA1863;CA1001;CA1826;CS0618</NoWarn>
+    <!-- UI code: per-call resource formatting and app-lifetime singletons are intentional; SKPathBuilder migration is cosmetic; platform AppDelegate/SceneDelegate names are required by convention. -->
+    <NoWarn>$(NoWarn);CA1863;CA1001;CA1826;CS0618;CA1711</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">

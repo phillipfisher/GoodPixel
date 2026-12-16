@@ -15,12 +15,15 @@ public class SceneDelegate : MauiUISceneDelegate
         }
     }
 
-    public override void OpenUrlContexts(UIScene scene, NSSet<UIOpenUrlContext> urlContexts)
+    public override bool OpenUrl(UIScene scene, NSSet<UIOpenUrlContext> urlContexts)
     {
-        base.OpenUrlContexts(scene, urlContexts);
+        var handled = base.OpenUrl(scene, urlContexts);
         foreach (var ctx in urlContexts)
         {
             AppDelegate.Receive(ctx.Url);
+            handled = true;
         }
+
+        return handled;
     }
 }

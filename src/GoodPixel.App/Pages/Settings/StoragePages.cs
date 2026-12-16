@@ -359,7 +359,7 @@ public sealed class RemoveDownloadsPage : SubPage
         Build();
     }
 
-    private List<(LibraryItem Item, long Bytes)> Downloads()
+    private static List<(LibraryItem Item, long Bytes)> Downloads()
     {
         var lib = AppServices.Current.Library;
         return lib.Items()
