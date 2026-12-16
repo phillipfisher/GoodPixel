@@ -30,7 +30,7 @@ Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.*
 | Bundled five starter puzzles; offline first launch | ✅ | Loaded and classified (Beginner → Expert); Discover works with no publisher configured and no network requests |
 | Discover: search, category chips, difficulty dots, sort, adaptive grid, thumbnails | ✅ | Emulator vs `design/approved/discover.png`; LibraryQuery tests |
 | Play: tap, pan, hold-to-paint stroke, pinch zoom, nearest-neighbour pixels, low-zoom grid/number hiding, highlights, wrong colour at 50%, locked correct cells | ✅ | Emulator (adb motion events); engine and gesture tests |
-| Palette: 2×5 pages, swipe paging, small gear + dots, Quick Settings (Sound/Haptics/Smart Fill), inset per-colour progress, no overall progress | ✅ | Emulator: 10, 12 and 32 colour puzzles |
+| Palette: 2×5 pages, finger-following snap paging (native CarouselView; Android settles slow drags to the nearest page), small gear + dots, Quick Settings (Sound/Haptics/Smart Fill), inset per-colour progress, no overall progress | ✅ | Emulator: 10, 12 and 32 colour puzzles |
 | Landscape layout (palette on the side) | ✅ | Emulator rotation vs `boards/dark-and-landscape.png` |
 | Autosave / resume (Back, background, 60 s, completion) | ✅ | Survives force-stop and reinstall on the emulator; storage tests |
 | Completion screen, Save to Photos, Share PNG | ✅ Android / 🟡 iOS | Android MediaStore save (no permission) and share sheet verified |
@@ -55,6 +55,8 @@ App ID `com.phillipfisher.goodpixel`; iOS 15+, Android API 26+; five bundled cow
 ## Owner feedback after delivery (2026-12-16)
 - Selected-colour highlight uses one uniform darker grey for every remaining target cell (replaces the two-shade checker that `docs/01-product.md` allowed).
 - Sound reported silent on the Android emulator. Verified on the emulator: SoundPool players start on each paint, STREAM_MUSIC is at max on the speaker, and ringer mode is normal, so the silence is host/emulator audio output, not the app. Hardening: the low mistake tone now carries harmonics so small phone speakers reproduce it; the clip cache moved to `sounds-v2` so updated tones replace the old ones. Audible output still needs checking on a physical device.
+- Palette paging follows the finger and snaps to the nearest page (or the next page on a flick), like iPhone home-screen pages. Implemented as a native `CarouselView`; on Android a listener also settles slow drags. Verified on the Android emulator, including rotation; iOS compile-checked only.
+- Fixed garbled characters in the storage list separator ("•").
 
 ## Known deviations from the design boards (written spec wins)
 - Accessibility rows are informational (no chevrons) because they reflect system settings.

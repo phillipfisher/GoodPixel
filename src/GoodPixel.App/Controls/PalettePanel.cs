@@ -8,12 +8,14 @@ namespace GoodPixel.App.Controls;
 
 /// <summary>
 /// Paged palette. Page 0 is Quick Settings (Sound / Haptics / Smart Fill); pages 1..N hold color tiles with a
-/// per-color inset progress bar. The small gear sits immediately left of the page dots. Swipe to change page.
+/// per-color inset progress bar. The small gear sits immediately left of the page dots. Pages scroll with the
+/// finger and snap one page at a time (native paging: UICollectionView on iOS, RecyclerView snap on Android).
 /// </summary>
 public sealed class PalettePanel : ContentView
 {
+    private const double PageSpacing = 8;
     private readonly PaintBoard _board;
-    private readonly Grid _page = new();
+    private readonly CarouselView _pager;
     private readonly HorizontalStackLayout _nav = new() { Spacing = 4, HorizontalOptions = LayoutOptions.Center };
     private readonly Dictionary<int, (Border Tile, BoxView Fill, Grid Track, View Number, View Check)> _tiles = [];
     private PaletteLayout _layout;
@@ -21,6 +23,8 @@ public sealed class PalettePanel : ContentView
     private int _selected;
     private bool _sideMode;
     private double _tileWidth = 60;
+    private bool _rebuilding;
+    private int _generation;
 
     public PalettePanel(PaintBoard board, int selected)
     {
@@ -28,7 +32,32 @@ public sealed class PalettePanel : ContentView
         _selected = selected;
         _layout = PaletteLayout.Portrait(board.Puzzle.Palette.Count);
         _current = _layout.PageForColor(selected);
-        var stack = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(12, 14, 12, 8), Children = { _page, _nav } };
+        _pager = new CarouselView
+        {
+            Loop = false,
+            IsBounceEnabled = true,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
+            ItemsUpdatingScrollMode = ItemsUpdatingScrollMode.KeepItemsInView,
+            ItemsLayout = new LinearItemsLayout(ItemsLayoutOrientation.Horizontal)
+            {
+                SnapPointsType = SnapPointsType.MandatorySingle,
+                SnapPointsAlignment = SnapPointsAlignment.Center,
+                ItemSpacing = 0,
+            },
+            ItemTemplate = new DataTemplate(() => new PageHost(this)),
+        };
+        _pager.PositionChanged += (_, e) => OnPageSettled(e.CurrentPosition);
+        _pager.Loaded += (_, _) => _pager.ScrollTo(_current, position: ScrollToPosition.Center, animate: false);
+#if ANDROID
+        _pager.HandlerChanged += (_, _) =>
+        {
+            if (_pager.Handler?.PlatformView is AndroidX.RecyclerView.Widget.RecyclerView rv)
+            {
+                rv.AddOnScrollListener(new SettleToNearestPage());
+            }
+        };
+#endif
+        var stack = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(12, 14, 12, 8), Children = { _pager, _nav } };
         var card = new Border
         {
             StrokeThickness = 0,
@@ -37,13 +66,7 @@ public sealed class PalettePanel : ContentView
             Shadow = new Shadow { Radius = 16, Opacity = 0.16f, Offset = new Point(0, -2), Brush = new SolidColorBrush(Color.FromArgb("#5A3FB0")) },
         }.Themed(VisualElement.BackgroundColorProperty, Theme.Surface);
         Content = card;
-        var left = new SwipeGestureRecognizer { Direction = SwipeDirection.Left };
-        left.Swiped += (_, _) => ShowPage(Math.Min(_layout.TotalPages - 1, _current + 1));
-        var right = new SwipeGestureRecognizer { Direction = SwipeDirection.Right };
-        right.Swiped += (_, _) => ShowPage(Math.Max(0, _current - 1));
-        card.GestureRecognizers.Add(left);
-        card.GestureRecognizers.Add(right);
-        Build();
+        Rebuild();
     }
 
     public event Action<int>? ColorSelected;
@@ -51,6 +74,8 @@ public sealed class PalettePanel : ContentView
     public event Action? SmartFillChanged;
 
     public int Selected => _selected;
+
+    private double TileHeight => Math.Clamp(_tileWidth * 0.74, 48, 84);
 
     /// <summary>Lays out for a bottom bar (portrait phone) or a side panel with the given size.</summary>
     public void Configure(bool side, double width, double height)
@@ -69,7 +94,7 @@ public sealed class PalettePanel : ContentView
         _sideMode = side;
         _tileWidth = tileWidth;
         _current = wasSettings ? 0 : _layout.PageForColor(_selected);
-        Build();
+        Rebuild();
     }
 
     public void Select(int index)
@@ -101,52 +126,137 @@ public sealed class PalettePanel : ContentView
             return;
         }
 
+        _pager.ScrollTo(page, position: ScrollToPosition.Center, animate: true);
+    }
+
+    private void OnPageSettled(int page)
+    {
+        if (_rebuilding || page < 0 || page >= _layout.TotalPages || page == _current)
+        {
+            return;
+        }
+
         _current = page;
-        Build();
+        BuildNav();
         SemanticScreenReader.Default.Announce(page == 0 ? AppResources.QuickSettings : Labels.Format(AppResources.A11yPaletteOfPages, page, _layout.ColorPageCount));
     }
 
-    private void Build()
+    private void Rebuild()
     {
-        _page.Clear();
-        _page.RowDefinitions.Clear();
-        _page.ColumnDefinitions.Clear();
+        // Replacing ItemsSource makes the platform report transient positions (often 0); ignore them and
+        // restore the intended page once the new items are in place.
+        _rebuilding = true;
+        var generation = ++_generation;
         _tiles.Clear();
-        if (_current == 0)
-        {
-            BuildSettings();
-        }
-        else
-        {
-            BuildColors();
-        }
-
+        var colorsHeight = (_layout.Rows * TileHeight) + ((_layout.Rows - 1) * PageSpacing);
+        var settingsHeight = _sideMode ? 3 * 64 : 136;
+        _pager.HeightRequest = Math.Max(colorsHeight, settingsHeight);
+        _pager.ItemsSource = Enumerable.Range(0, _layout.TotalPages).ToList();
+        _pager.Position = _current;
         BuildNav();
+        Dispatcher.Dispatch(() =>
+        {
+            if (generation != _generation)
+            {
+                return;
+            }
+
+            if (_pager.IsLoaded)
+            {
+                _pager.ScrollTo(_current, position: ScrollToPosition.Center, animate: false);
+            }
+
+            _rebuilding = false;
+        });
     }
 
-    private void BuildColors()
+    private Grid BuildPage(int page) => page == 0 ? BuildSettings() : BuildColors(page);
+
+    private Grid BuildColors(int page)
     {
-        _page.ColumnSpacing = 8;
-        _page.RowSpacing = 8;
+        var grid = new Grid { ColumnSpacing = PageSpacing, RowSpacing = PageSpacing };
         for (var c = 0; c < _layout.Columns; c++)
         {
-            _page.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         }
 
-        var tileHeight = Math.Clamp(_tileWidth * 0.74, 48, 84);
+        var tileHeight = TileHeight;
         for (var r = 0; r < _layout.Rows; r++)
         {
-            _page.RowDefinitions.Add(new RowDefinition(tileHeight));
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Star));
         }
 
         var i = 0;
-        foreach (var color in _layout.ColorsOnPage(_current))
+        foreach (var color in _layout.ColorsOnPage(page))
         {
-            var tile = MakeTile(color, tileHeight);
-            _page.Add(tile, i % _layout.Columns, i / _layout.Columns);
+            grid.Add(MakeTile(color, tileHeight), i % _layout.Columns, i / _layout.Columns);
             i++;
         }
+
+        return grid;
     }
+
+    /// <summary>Carousel cell; (re)builds its page whenever the platform binds it to a page index.</summary>
+    private sealed class PageHost : ContentView
+    {
+        private readonly PalettePanel _owner;
+
+        public PageHost(PalettePanel owner) => _owner = owner;
+
+        protected override void OnBindingContextChanged()
+        {
+            base.OnBindingContextChanged();
+            Content = BindingContext is int page ? _owner.BuildPage(page) : null;
+        }
+
+        protected override void OnSizeAllocated(double width, double height)
+        {
+            base.OnSizeAllocated(width, height);
+
+            // Pages share one fixed height; grow it if a page needs more (e.g. large accessibility text).
+            if (width > 0 && Content is { } content)
+            {
+                var needed = content.Measure(width, double.PositiveInfinity).Height;
+                if (needed > _owner._pager.HeightRequest + 0.5)
+                {
+                    _owner._pager.HeightRequest = Math.Ceiling(needed);
+                }
+            }
+        }
+    }
+
+#if ANDROID
+    /// <summary>
+    /// MAUI's Android carousel only snaps after a fling; a slow drag released between pages would stay there.
+    /// When scrolling stops off a page boundary, glide to the nearest page (iOS paging already does this).
+    /// </summary>
+    private sealed class SettleToNearestPage : AndroidX.RecyclerView.Widget.RecyclerView.OnScrollListener
+    {
+        public override void OnScrollStateChanged(AndroidX.RecyclerView.Widget.RecyclerView recyclerView, int newState)
+        {
+            base.OnScrollStateChanged(recyclerView, newState);
+            if (newState != AndroidX.RecyclerView.Widget.RecyclerView.ScrollStateIdle)
+            {
+                return;
+            }
+
+            int? nearest = null;
+            for (var i = 0; i < recyclerView.ChildCount; i++)
+            {
+                var dx = recyclerView.GetChildAt(i)!.Left - recyclerView.PaddingLeft;
+                if (nearest is null || Math.Abs(dx) < Math.Abs(nearest.Value))
+                {
+                    nearest = dx;
+                }
+            }
+
+            if (nearest is { } d && Math.Abs(d) > 1)
+            {
+                recyclerView.SmoothScrollBy(d, 0);
+            }
+        }
+    }
+#endif
 
     private Border MakeTile(int index, double height)
     {
@@ -223,11 +333,10 @@ public sealed class PalettePanel : ContentView
         SemanticProperties.SetDescription(t.Tile, selected ? Labels.Format(AppResources.A11ySelected, desc) : desc);
     }
 
-    private void BuildSettings()
+    private Grid BuildSettings()
     {
         var s = AppServices.Current.Settings.Current;
-        _page.ColumnSpacing = 10;
-        _page.RowSpacing = 10;
+        var grid = new Grid { ColumnSpacing = 10, RowSpacing = 10, VerticalOptions = LayoutOptions.Start };
         var items = new (string Icon, string Label, bool Value, Action<bool> Set)[]
         {
             (Icons.Sound, AppResources.Sound, s.SoundEnabled, v => AppServices.Current.Settings.Update(x => x with { SoundEnabled = v })),
@@ -241,7 +350,7 @@ public sealed class PalettePanel : ContentView
         var columns = _sideMode ? 1 : 3;
         for (var c = 0; c < columns; c++)
         {
-            _page.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         }
 
         for (var i = 0; i < items.Length; i++)
@@ -279,14 +388,16 @@ public sealed class PalettePanel : ContentView
             card.GestureRecognizers.Add(tap);
             if (_sideMode)
             {
-                _page.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                _page.Add(card, 0, i);
+                grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                grid.Add(card, 0, i);
             }
             else
             {
-                _page.Add(card, i, 0);
+                grid.Add(card, i, 0);
             }
         }
+
+        return grid;
     }
 
     private void BuildNav()

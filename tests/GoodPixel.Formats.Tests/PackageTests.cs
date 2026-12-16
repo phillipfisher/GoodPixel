@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using GoodPixel.Core;
 using GoodPixel.Formats.Packages;
@@ -69,13 +69,13 @@ public class PackageTests
     {
         var src = PuzzlePackageReader.Read(Fixture("medium"));
         var id = Guid.Parse("11111111-2222-4333-8444-555555555555");
-        var meta = src.Metadata with { Name = "Test â€” Ã¼nÃ¯code", DateIsDateOnly = false, DatePublished = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero) };
+        var meta = src.Metadata with { Name = "Test \u2014 \u00FCn\u00EFcode", DateIsDateOnly = false, DatePublished = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero) };
         var a = PuzzlePackageWriter.Write(id, meta, src.Image);
         var b = PuzzlePackageWriter.Write(id, meta, src.Image);
         Assert.Equal(a, b);
         var back = PuzzlePackageReader.Read(a);
         Assert.Equal(id, back.PuzzleId);
-        Assert.Equal("Test â€” Ã¼nÃ¯code", back.Metadata.Name);
+        Assert.Equal("Test \u2014 \u00FCn\u00EFcode", back.Metadata.Name);
         Assert.Equal(meta.DatePublished, back.Metadata.DatePublished);
         Assert.Equal(src.Image.Target.ToArray(), back.Image.Target.ToArray());
         Assert.Equal(src.Image.Palette, back.Image.Palette);

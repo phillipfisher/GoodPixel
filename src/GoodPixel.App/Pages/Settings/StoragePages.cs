@@ -28,7 +28,7 @@ public sealed class DownloadsPage : SubPage
         _lastChecked = Ui.Text(string.Empty, 17);
         _lastChecked.VerticalOptions = LayoutOptions.Center;
 
-        // Row() gives a bold title; the board shows "Last checked: â€¦" as a plain line, so swap in our own label.
+        // Row() gives a bold title; the board shows "Last checked: ..." as a plain line, so swap in our own label.
         var lastRow = Ui.Row(Icons.Calendar, string.Empty);
         lastRow.Children.RemoveAt(1);
         lastRow.Add(_lastChecked, 1);
@@ -391,7 +391,7 @@ public sealed class RemoveDownloadsPage : SubPage
             {
                 Spacing = 2,
                 VerticalOptions = LayoutOptions.Center,
-                Children = { Ui.Text(item.Title, 17, bold: true), Ui.Text($"{Labels.Bytes(bytes)} â€¢ {Labels.Of(item.Status)}", 14, secondary: true) },
+                Children = { Ui.Text(item.Title, 17, bold: true), Ui.Text($"{Labels.Bytes(bytes)} \u2022 {Labels.Of(item.Status)}", 14, secondary: true) },
             };
             var grid = new Grid { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star)], ColumnSpacing = 10, Padding = new Thickness(8, 8, 12, 8) };
             grid.Add(box, 0);
