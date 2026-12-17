@@ -50,13 +50,14 @@ Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.*
 | Privacy policy, notices, build docs | ✅ | `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `docs/BUILD.md`; the in-app Privacy and Licenses pages match |
 
 ## Gate decisions (owner, 2026-12-15)
-App ID `com.phillipfisher.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzzles only; optional creation title (owner-approved deviation); default difficulty thresholds and limits; `.goodpixelbackup` (restore also accepts `.zip`); restore-settings checkbox on by default; revoke also deletes progress; 10 confirmations; metadata-only over cellular; icon concept 1; no support contact or policy URL yet; commits to `main`.
+App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzzles only; optional creation title (owner-approved deviation); default difficulty thresholds and limits; `.goodpixelbackup` (restore also accepts `.zip`); restore-settings checkbox on by default; revoke also deletes progress; 10 confirmations; metadata-only over cellular; icon concept 1; no support contact or policy URL yet; commits to `main`.
 
 ## Owner feedback after delivery (2026-12-16)
 - Selected-colour highlight uses one uniform darker grey for every remaining target cell (replaces the two-shade checker that `docs/01-product.md` allowed).
 - Sound reported silent on the Android emulator. Verified on the emulator: SoundPool players start on each paint, STREAM_MUSIC is at max on the speaker, and ringer mode is normal, so the silence is host/emulator audio output, not the app. Hardening: the low mistake tone now carries harmonics so small phone speakers reproduce it; the clip cache moved to `sounds-v2` so updated tones replace the old ones. Audible output still needs checking on a physical device.
 - Palette paging follows the finger and snaps to the nearest page (or the next page on a flick), like iPhone home-screen pages. Implemented as a native `CarouselView`; on Android a listener also settles slow drags. Verified on the Android emulator, including rotation; iOS compile-checked only.
 - Fixed garbled characters in the storage list separator ("•").
+- App ID changed to `com.sournerd.goodpixel` (publishing under Sour Nerd, 2026-12-17); iOS document type IDs follow it (`com.sournerd.goodpixel.puzzle` / `.backup`).
 
 ## Known deviations from the design boards (written spec wins)
 - Accessibility rows are informational (no chevrons) because they reflect system settings.

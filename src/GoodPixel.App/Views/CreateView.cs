@@ -133,8 +133,8 @@ public sealed class CreateView : TabView
             var types = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
             {
                 [DevicePlatform.Android] = [FileHelpers.PuzzleMime, "application/zip", "application/octet-stream"],
-                [DevicePlatform.iOS] = ["com.phillipfisher.goodpixel.puzzle", "public.zip-archive"],
-                [DevicePlatform.MacCatalyst] = ["com.phillipfisher.goodpixel.puzzle", "public.zip-archive"],
+                [DevicePlatform.iOS] = ["com.sournerd.goodpixel.puzzle", "public.zip-archive"],
+                [DevicePlatform.MacCatalyst] = ["com.sournerd.goodpixel.puzzle", "public.zip-archive"],
             });
             var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = AppResources.ImportFile, FileTypes = types });
             if (file is null)
