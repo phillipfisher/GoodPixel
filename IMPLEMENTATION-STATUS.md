@@ -49,7 +49,7 @@ Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.*
 | Official content from GitHub (`phillipfisher/GoodPixel.Content`: discovery, blob-hash verification, downloads, withdrawals) | ✅ | Content tests above. Live smoke test on 2026-12-19 against the real repository: all 10 published puzzles downloaded, matched their git blob SHAs and validated, 0 failures. Enabled in the app by default; verified on the Android emulator: a fresh launch downloads them and they appear in Discover with their categories and difficulties. Arweave code removed. See `docs/04-content.md` |
 | Android Release APK/AAB (R8, trimmed) | ✅ | Built; installed over Debug keeping data; smoke-tested Play/Settings/backup. Signed with the debug keystore only |
 | iOS build | 🟡 | `net11.0-ios` simulator Debug and `ios-arm64` Release compile, trim and link managed code on Windows with 0 warnings. No `.app`/`.ipa` without a Mac. CI macOS job added |
-| CI (GitHub Actions) | ✅ libraries + Android / ⛔ iOS | `.github/workflows/ci.yml`: library tests (267) and Android Release APK+AAB pass on hosted runners. The iOS job is non-blocking because hosted macOS images have only Xcode 26.x, while .NET for iOS 27.2 requires Xcode 27.2 |
+| CI (GitHub Actions) | ✅ | `.github/workflows/ci.yml`: library tests, generator on ubuntu/windows/macos, Android Release APK+AAB, and the iOS Debug simulator build on the hosted `xcode-27` image all pass (run 50341536068, 2026-12-18) |
 | Privacy policy, notices, build docs | ✅ | `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `docs/BUILD.md`; the in-app Privacy and Licenses pages match |
 
 ## Content pipeline: GitHub hosting and the `goodpixel` generator (2026-12-18)
@@ -99,7 +99,7 @@ App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzz
 
 ## External blockers and owner follow-up
 1. **Content repository security.** `phillipfisher/GoodPixel.Content` is now the trust anchor for official content (there is no signature). Keep two-factor authentication on the account and protect `main` (required `validate-content` check, PR review, no force-push). Unauthenticated GitHub API access allows 60 requests/hour per IP; a check costs 1–2.
-2. **iOS on a Mac with Xcode 27.2.** Hosted CI cannot build iOS yet (no Xcode 27 image). Run the simulator build, then archive with your signing identity (`docs/BUILD.md`). Test on iPhone and iPad: gestures, haptics, Save to Photos (add-only prompt), Share, opening `.goodpixel` from Files/AirDrop, and audio mixing with a podcast.
+2. **iOS on a Mac with Xcode 27.2.** CI builds the iOS simulator app on the hosted `xcode-27` image; signed archives still need your Mac. Archive with your signing identity (`docs/BUILD.md`). Test on iPhone and iPad: gestures, haptics, Save to Photos (add-only prompt), Share, opening `.goodpixel` from Files/AirDrop, and audio mixing with a podcast.
 3. **Physical Android device.** Check haptics, audio mixing, photo picker and HEIC photos, and performance on a 256×256 / 100-colour creation over a long session.
 4. **Signing.** Supply the Android upload keystore and Apple distribution credentials via environment/keychain. Store submission is manual.
 5. **Accessibility pass.** Do a TalkBack and VoiceOver walk-through and test the largest system text size on a small phone.
