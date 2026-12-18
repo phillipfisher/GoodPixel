@@ -1,5 +1,7 @@
 # 06 — Autonomous delivery plan and acceptance criteria
 
+> **Historical plan.** Items about Arweave (publisher address, transactions, gateways, confirmations) are superseded: official content now comes from the GitHub repository `phillipfisher/GoodPixel.Content` as described in [04-content.md](04-content.md). Do not implement them.
+
 The following is a suggested implementation sequence, not a collection of owner approval gates. Ask only the initial consolidated questions and plan approval. After approval continue across each phase, fixing failures before accumulating debt, until definition of done. Use repository status log; if an external prerequisite prevents one action, complete unrelated implementation/test work. Do not create empty stub screens, fake data paths, mocked production crypto, or TODOs instead of implementable features. Tests run on actual code; a test failure requires diagnosis, fixes and rerun. Keep a living traceability list mapping requirements to code/tests/evidence.
 
 ## Initial one-time gate

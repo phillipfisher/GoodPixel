@@ -4,7 +4,7 @@
 **Product:** Good Pixel  
 **Application:** Headless puzzle-generation CLI (Windows, macOS, Linux)  
 **Language:** C# / .NET  
-**Distribution:** Public GitHub content repository; no Arweave dependency  
+**Distribution:** Public GitHub content repository  
 **Future consumers:** Good Pixel publisher GUI, Dot/Codex automation, GitHub Actions
 
 ## 1. Mission and scope
@@ -187,7 +187,7 @@ goodpixel stage ./staged --repo-dir ./GoodPixel.Content --json
 
 Prefer existing Git/GitHub CLI or repository tooling for PR workflow, invoked without shell interpolation and with standard secure authentication. Optional `submit` command or documented script (choose at initial plan gate) creates a named review branch, commits *only* intended validated paths, opens a draft/pending-review PR; only on explicit command with authorized credentials and repo allowlist. Never merge automatically in v1. Support `--dry-run` before changes; avoid unrelated working tree changes. Do not require an embedded PAT, app secret, custom server or privileged account. Never pass secrets in command-line arguments, log credentials, or store them in generated package, receipt or config. 
    
-**Important:** Updating the mobile game's Arweave download implementation to discover GitHub content is a separate integration; this generator brief must not assume the nearly completed app already supports GitHub. Provide an integration handoff describing expected public URL/branch, discovery and withdrawal semantics, but don't rewrite app networking here unless explicitly included in approved scope. No blockchain publishing.
+**Important:** The game's GitHub content sync is implemented separately in `src/GoodPixel.Content` and documented in `docs/04-content.md`; keep the generator's repository contract (paths, `withdrawn.json`) compatible with it and don't change app networking from generator work unless explicitly in scope.
 
 ## 5. Canonical .goodpixel format (v1)
 
@@ -266,7 +266,7 @@ GoodPixel.Content/
   .github/workflows/validate-content.yml
 ```
 
-No separately maintained catalog initially. Game can recursively discover package blobs through Git Trees API and download the exact committed revision. Category/title/tags remain in each file; folder path only organization. Consider automatic generated index in future only if discovery/traffic requires it. Initial proposed external withdrawal list (confirm with game integration) records versioned UUID actions retire/revoke/reinstate and monotonic sequence or equivalent documented state. Deletion of a file alone should not be interpreted as revoke, since offline clients may still have a copy; avoid relying on accidental deletion. Maintain previous withdrawal rules, prohibit bypass by reimporting same revoked official UUID. Do not implement Arweave or native transaction signatures here. No independent signature inside ZIP. Trust HTTPS + designated GitHub repo, pinned revision/hash, protected branches and account security; not equivalent to Arweave signature guarantees.
+No separately maintained catalog initially. Game can recursively discover package blobs through Git Trees API and download the exact committed revision. Category/title/tags remain in each file; folder path only organization. Consider automatic generated index in future only if discovery/traffic requires it. Initial proposed external withdrawal list (confirm with game integration) records versioned UUID actions retire/revoke/reinstate and monotonic sequence or equivalent documented state. Deletion of a file alone should not be interpreted as revoke, since offline clients may still have a copy; avoid relying on accidental deletion. Maintain previous withdrawal rules, prohibit bypass by reimporting same revoked official UUID. No independent signature inside ZIP. Trust HTTPS + designated GitHub repo, pinned revision/hash, protected branches and account security.
 
 GitHub Actions CI validates every changed package plus cross-collection ID conflicts using pinned compatible CLI (no installing untrusted PR code or invoking workflow with privileged secrets against untrusted changes). Build and test CLI on Windows/macOS/Linux; actions must be read-only by default; attach review report and optional previews. PR reviewer sees actual artwork and metadata, validates rights and all-age suitability before merging. Initial pipeline does not upload raw source photos or user data. Package SHA-256 computed by CLI and recorded in reports; GitHub file blob SHA is not same as SHA-256 package hash. No live publishing in tests.
 
@@ -344,7 +344,7 @@ Example agent flow:
 - Real portable C# generator library, working CLI and documented CLI reference (examples matching tested commands).
 - Validated .goodpixel output interoperable with the game, not a screenshot or mock.
 - Five sample generation requests (one each difficulty); actual generated puzzles from rights-cleared fixture artwork, with previews; do not replace existing five starter packages.
-- Machine-readable batch/CLI schemas, local staging workflow and GitHub Actions validation template; integration note explaining transition away from Arweave without changing file format.
+- Machine-readable batch/CLI schemas, local staging workflow and GitHub Actions validation template; app integration documented in `docs/04-content.md` without changing the file format.
 - Unit, integration, CLI, compatibility and security tests. CI plus actual test/build commands and results; clearly distinguish unexecuted platforms or external credentials. No sample credentials.
 - Install/install-tool, build, usage and future GUI/agent instructions; dependency licenses and sample asset rights notes.
 - IMPLEMENTATION-STATUS.md with final assumptions, actual successes/failures, verification gaps, performance evidence and next steps.

@@ -7,7 +7,7 @@ account, no token and no wallet. The repository location is a compile-time const
 
 Packages are produced by the `goodpixel` generator and land in the content repository through reviewed pull
 requests; see [generator/README.md](generator/README.md) and the repository template in
-`generator/content-repo-template/`. Arweave was abandoned in December 2026 and all of its code was removed.
+`generator/content-repo-template/`.
 
 ## Repository contract
 

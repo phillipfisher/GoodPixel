@@ -46,14 +46,14 @@ Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.*
 | Backup export (`.goodpixelbackup`) and restore review/merge with optional settings | ✅ | Emulator round trip; manifest SHA-256 verified; storage tests |
 | Sound and haptics without interrupting other audio | 🟡 | Android SoundPool with `USAGE_GAME` and no audio focus; iOS `Ambient` + `MixWithOthers`. Not tested with a podcast playing on a real device |
 | Reduced motion, system text size, screen-reader labels | 🟡 | Implemented (semantic labels on controls, system reduced-motion respected). TalkBack/VoiceOver walk-through not performed |
-| Official content from GitHub (`phillipfisher/GoodPixel.Content`: discovery, blob-hash verification, downloads, withdrawals) | ✅ | Content tests above. Live smoke test on 2026-12-19 against the real repository: all 10 published puzzles downloaded, matched their git blob SHAs and validated, 0 failures. Enabled in the app by default; verified on the Android emulator: a fresh launch downloads them and they appear in Discover with their categories and difficulties. Arweave code removed. See `docs/04-content.md` |
+| Official content from GitHub (`phillipfisher/GoodPixel.Content`: discovery, blob-hash verification, downloads, withdrawals) | ✅ | Content tests above. Live smoke test on 2026-12-19 against the real repository: all 10 published puzzles downloaded, matched their git blob SHAs and validated, 0 failures. Enabled in the app by default; verified on the Android emulator: a fresh launch downloads them and they appear in Discover with their categories and difficulties. See `docs/04-content.md` |
 | Android Release APK/AAB (R8, trimmed) | ✅ | Built; installed over Debug keeping data; smoke-tested Play/Settings/backup. Signed with the debug keystore only |
 | iOS build | 🟡 | `net11.0-ios` simulator Debug and `ios-arm64` Release compile, trim and link managed code on Windows with 0 warnings. No `.app`/`.ipa` without a Mac. CI macOS job added |
 | CI (GitHub Actions) | ✅ | `.github/workflows/ci.yml`: library tests, generator on ubuntu/windows/macos, Android Release APK+AAB, and the iOS Debug simulator build on the hosted `xcode-27` image all pass (run 50341536068, 2026-12-18) |
 | Privacy policy, notices, build docs | ✅ | `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `docs/BUILD.md`; the in-app Privacy and Licenses pages match |
 
 ## Content pipeline: GitHub hosting and the `goodpixel` generator (2026-12-18)
-The owner abandoned Arweave (2026-12-18). Official puzzles will be hosted in a public GitHub content repository. The brief is `.github/GoodPixel.Generator.Copilot.md`, and the full reference is `docs/generator/README.md`. The owner was unavailable, so every decision below is an agent assumption for review.
+Official puzzles are hosted in the public GitHub content repository `phillipfisher/GoodPixel.Content` (owner decision 2026-12-18). The brief is `.github/GoodPixel.Generator.Copilot.md`, and the full reference is `docs/generator/README.md`. The owner was unavailable, so every decision below is an agent assumption for review.
 
 | Area | Status | Evidence / notes |
 |---|---|---|
@@ -65,7 +65,7 @@ The owner abandoned Arweave (2026-12-18). Official puzzles will be hosted in a p
 | Content repo template + CI (`docs/generator/content-repo-template/`) | 🟡 | `check-content` passes on the template. The GitHub Actions workflow itself has not run, because the repository does not exist yet. |
 | Samples (`docs/generator/samples/`) | ✅ | Five original procedural artworks, five packages (one per difficulty) and 20 previews. Rebuilt byte-for-byte from `batch.json`. |
 | Generator CI (`.github/workflows/ci.yml` job `generator`) | ✅ | ubuntu, windows and macos matrix: tests, pack, tool install and smoke. All three passed on GitHub Actions run 50243384644 (2026-12-18). |
-| App switched from Arweave to GitHub discovery | ✅ (2026-12-19) | All Arweave code, tests and docs removed. The app reads the commit-pinned tree, verifies git blob SHAs, validates packages, and applies `withdrawn.json` (parsed by the shared `GoodPixel.Formats.Content.WithdrawalDocument`, also used by the generator). `PRIVACY.md` and the in-app privacy/format texts updated. See `docs/04-content.md` |
+| App GitHub content discovery | ✅ (2026-12-19) | The app reads the commit-pinned tree, verifies git blob SHAs, validates packages, and applies `withdrawn.json` (parsed by the shared `GoodPixel.Formats.Content.WithdrawalDocument`, also used by the generator). `PRIVACY.md` and the in-app privacy/format texts updated. See `docs/04-content.md` |
 
 Assumptions made without the owner (please confirm):
 - The generator lives in this repository. The tool package ID is `GoodPixel.Generator`; the library's is `GoodPixel.Generator.Library`.
@@ -79,7 +79,7 @@ Gaps:
 - macOS and Linux are verified only through the CI matrix, not run locally.
 - The game's ZIP reader accepts trailing bytes after the archive (pre-existing leniency, seen during tamper testing). The content check still flags any modified package via git.
 ## Gate decisions (owner, 2026-12-15)
-App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzzles only; optional creation title (owner-approved deviation); default difficulty thresholds and limits; `.goodpixelbackup` (restore also accepts `.zip`); restore-settings checkbox on by default; revoke also deletes progress; 10 confirmations (Arweave only, now obsolete); metadata-only over cellular; icon concept 1; no support contact or policy URL yet; commits to `main`.
+App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzzles only; optional creation title (owner-approved deviation); default difficulty thresholds and limits; `.goodpixelbackup` (restore also accepts `.zip`); restore-settings checkbox on by default; revoke also deletes progress; metadata-only over cellular; icon concept 1; no support contact or policy URL yet; commits to `main`.
 
 ## Owner feedback after delivery (2026-12-16)
 - Selected-colour highlight uses one uniform darker grey for every remaining target cell (replaces the two-shade checker that `docs/01-product.md` allowed).
