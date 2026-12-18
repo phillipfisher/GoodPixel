@@ -1,0 +1,67 @@
+name: App Store Listing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'appstore/listing.json'
+      - '.github/scripts/app-store-listing.py'
+      - '.github/scripts/test-app-store-listing.py'
+      - '.github/workflows/app-store-listing.yml'
+  pull_request:
+    paths:
+      - 'appstore/listing.json'
+      - '.github/scripts/app-store-listing.py'
+      - '.github/scripts/test-app-store-listing.py'
+      - '.github/workflows/app-store-listing.yml'
+  workflow_dispatch:
+    inputs:
+      apply_changes:
+        description: 'Apply metadata changes (unchecked = read-only Apple preview)'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-listing-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate listing and test API client
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 .github/scripts/app-store-listing.py validate
+      - run: python3 .github/scripts/test-app-store-listing.py
+
+  sync:
+    name: Synchronize editable listing on Apple
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Compare and synchronize
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APPLY_CHANGES: ${{ github.event_name == 'push' || inputs.apply_changes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$APPLY_CHANGES" == "true" ]]; then
+            python3 .github/scripts/app-store-listing.py apply
+          else
+            python3 .github/scripts/app-store-listing.py preview
+          fi

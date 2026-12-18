@@ -3,7 +3,29 @@ name: CI
 on:
   push:
     branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'assets/**'
+      - 'fixtures/**'
+      - 'docs/generator/**'
+      - 'global.json'
+      - 'Directory.*.props'
+      - 'Directory.*.targets'
+      - '*.slnx'
+      - '*.sln'
   pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'assets/**'
+      - 'fixtures/**'
+      - 'docs/generator/**'
+      - 'global.json'
+      - 'Directory.*.props'
+      - 'Directory.*.targets'
+      - '*.slnx'
+      - '*.sln'
   workflow_dispatch:
 
 permissions:
