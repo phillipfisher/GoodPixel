@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(GoodPixelLibTfm)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>GoodPixel.Generator.Cli</RootNamespace>
+    <AssemblyName>goodpixel</AssemblyName>
+    <Description>goodpixel: create, validate, inspect, preview and stage Good Pixel (.goodpixel) puzzle packages.</Description>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>goodpixel</ToolCommandName>
+    <PackageId>GoodPixel.Generator</PackageId>
+    <Version>1.0.0</Version>
+    <PackageTags>goodpixel;pixel-art;puzzle;cli</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GoodPixel.Generator\GoodPixel.Generator.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\docs\generator\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="GoodPixel.Generator.Cli.Tests" />
+  </ItemGroup>
+</Project>

@@ -4,6 +4,8 @@
     <Project Path="src/GoodPixel.Content/GoodPixel.Content.csproj" />
     <Project Path="src/GoodPixel.Core/GoodPixel.Core.csproj" />
     <Project Path="src/GoodPixel.Formats/GoodPixel.Formats.csproj" />
+    <Project Path="src/GoodPixel.Generator/GoodPixel.Generator.csproj" />
+    <Project Path="src/GoodPixel.Generator.Cli/GoodPixel.Generator.Cli.csproj" />
     <Project Path="src/GoodPixel.Imaging/GoodPixel.Imaging.csproj" />
     <Project Path="src/GoodPixel.Storage/GoodPixel.Storage.csproj" />
   </Folder>
@@ -11,6 +13,9 @@
     <Project Path="tests/GoodPixel.Content.Tests/GoodPixel.Content.Tests.csproj" />
     <Project Path="tests/GoodPixel.Core.Tests/GoodPixel.Core.Tests.csproj" />
     <Project Path="tests/GoodPixel.Formats.Tests/GoodPixel.Formats.Tests.csproj" />
+    <Project Path="tests/GoodPixel.Generator.Tests/GoodPixel.Generator.Tests.csproj" />
+    <Project Path="tests/GoodPixel.Generator.Cli.Tests/GoodPixel.Generator.Cli.Tests.csproj" />
+    <Project Path="tests/GoodPixel.Generator.Compatibility.Tests/GoodPixel.Generator.Compatibility.Tests.csproj" />
     <Project Path="tests/GoodPixel.Imaging.Tests/GoodPixel.Imaging.Tests.csproj" />
     <Project Path="tests/GoodPixel.Storage.Tests/GoodPixel.Storage.Tests.csproj" />
   </Folder>

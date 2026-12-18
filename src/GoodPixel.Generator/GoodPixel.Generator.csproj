@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(GoodPixelLibTfm)</TargetFramework>
+    <RootNamespace>GoodPixel.Generator</RootNamespace>
+    <Description>Good Pixel puzzle generator library: source image to validated, immutable .goodpixel packages.</Description>
+    <IsPackable>false</IsPackable>
+    <!-- Distinct from the CLI tool's PackageId (GoodPixel.Generator) to keep restore unambiguous. -->
+    <PackageId>GoodPixel.Generator.Library</PackageId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GoodPixel.Core\GoodPixel.Core.csproj" />
+    <ProjectReference Include="..\GoodPixel.Formats\GoodPixel.Formats.csproj" />
+    <ProjectReference Include="..\GoodPixel.Imaging\GoodPixel.Imaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Source image decoding only (PNG/JPEG/WebP/BMP/GIF). Linux native asset has no font/system dependencies. -->
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="GoodPixel.Generator.Tests" />
+  </ItemGroup>
+</Project>
