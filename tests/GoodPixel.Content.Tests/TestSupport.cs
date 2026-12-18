@@ -55,7 +55,7 @@ internal sealed class FakeGitHub : HttpMessageHandler
                 sb.Append(p).Append(':').Append(GitBlob.Sha1(b)).Append('\n');
             }
 
-            return Convert.ToHexStringLower(SHA1.HashData(Encoding.UTF8.GetBytes(sb.ToString())));
+            return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())))[..40];
         }
     }
 

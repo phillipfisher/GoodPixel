@@ -5,11 +5,13 @@ using GoodPixel.Formats.Content;
 
 namespace GoodPixel.Content.Tests;
 
-public sealed class ContentSyncServiceTests
+public sealed class ContentSyncServiceTests : IDisposable
 {
     private readonly FakeGitHub _github = new();
     private readonly FakeStore _store = new();
     private readonly FakePolicy _policy = new();
+
+    public void Dispose() => _github.Dispose();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
