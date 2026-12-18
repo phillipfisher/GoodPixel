@@ -3,79 +3,55 @@ using GoodPixel.App.Services;
 namespace GoodPixel.App.Infrastructure;
 
 /// <summary>
-/// Adds a long-press (~500 ms, little movement) to a view alongside its normal tap. A long press suppresses the
-/// tap that would follow it. Lists call <see cref="CancelAll"/> when scrolling so a drag never becomes a press.
+/// Adds a platform long press (UILongPressGestureRecognizer / Android long-click detection) to a view alongside its
+/// normal tap. The action runs as soon as the press is recognized; the tap that may follow the release is suppressed.
+/// The platform recognizer cancels on movement, so scrolling a list never becomes a press.
 /// </summary>
 public static class LongPress
 {
-    private static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(500);
-    private static readonly HashSet<State> Pending = [];
+    private const long SuppressTapMilliseconds = 800;
 
     public static void Attach(View view, Func<Task> onLongPress, out Func<bool> consumeSuppressedTap)
     {
-        var state = new State();
-        var pointer = new PointerGestureRecognizer();
-        pointer.PointerPressed += (_, e) =>
-        {
-            state.Start = e.GetPosition(view);
-            state.Version++;
-            var version = state.Version;
-            Pending.Add(state);
-            view.Dispatcher.DispatchDelayed(Duration, async () =>
-            {
-                if (state.Version != version || !Pending.Contains(state))
-                {
-                    return;
-                }
+        // iOS reports Started while the finger is still down, then LongPressed on release; Android may report only
+        // LongPressed. Fire on whichever comes first, once per press.
+        var firedThisPress = false;
+        var lastActivity = long.MinValue / 2;
+        var gesture = new LongPressGestureRecognizer();
 
-                Pending.Remove(state);
-                state.Fired = true;
-                AppServices.Current.Feedback.Emit(Core.Feedback.FeedbackKind.PaintActivated);
-                await onLongPress();
-            });
-        };
-        pointer.PointerMoved += (_, e) =>
+        async Task FireAsync()
         {
-            if (state.Start is { } s && e.GetPosition(view) is { } p && (Math.Abs(p.X - s.X) > 10 || Math.Abs(p.Y - s.Y) > 10))
-            {
-                Cancel(state);
-            }
-        };
-        pointer.PointerReleased += (_, _) => Cancel(state);
-        pointer.PointerExited += (_, _) => Cancel(state);
-        view.GestureRecognizers.Add(pointer);
-        consumeSuppressedTap = () =>
-        {
-            if (state.Fired)
-            {
-                state.Fired = false;
-                return true;
-            }
-
-            return false;
-        };
-    }
-
-    public static void CancelAll()
-    {
-        foreach (var s in Pending)
-        {
-            s.Version++;
+            firedThisPress = true;
+            lastActivity = Environment.TickCount64;
+            AppServices.Current.Feedback.Emit(Core.Feedback.FeedbackKind.PaintActivated);
+            await onLongPress();
         }
 
-        Pending.Clear();
-    }
+        gesture.LongPressing += async (_, e) =>
+        {
+            lastActivity = Environment.TickCount64;
+            if (e.Status == GestureStatus.Started && !firedThisPress)
+            {
+                await FireAsync();
+            }
+            else if (e.Status == GestureStatus.Canceled)
+            {
+                firedThisPress = false;
+            }
+        };
+        gesture.LongPressed += async (_, _) =>
+        {
+            lastActivity = Environment.TickCount64;
+            if (firedThisPress)
+            {
+                firedThisPress = false;
+                return;
+            }
 
-    private static void Cancel(State state)
-    {
-        state.Version++;
-        Pending.Remove(state);
-    }
-
-    private sealed class State
-    {
-        public Point? Start;
-        public int Version;
-        public bool Fired;
+            await FireAsync();
+            firedThisPress = false;
+        };
+        view.GestureRecognizers.Add(gesture);
+        consumeSuppressedTap = () => Environment.TickCount64 - lastActivity < SuppressTapMilliseconds;
     }
 }

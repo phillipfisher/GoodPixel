@@ -60,6 +60,7 @@ App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzz
 - App ID changed to `com.sournerd.goodpixel` (publishing under Sour Nerd, 2026-12-17); iOS document type IDs follow it (`com.sournerd.goodpixel.puzzle` / `.backup`).
 - First run on a physical iPhone (iPhone 17, iOS 27.2.1, Debug, free provisioning) crashed at launch: `SceneDelegate.WillConnect` iterated `UrlContexts`, which iOS passes as nil on a normal launch. Fixed by null-guarding it (and `OpenUrl`). Confirmed running on the device.
 - iOS edge-swipe back gesture disabled (owner decision 2026-12-17): back is only the toolbar back button and Android's system back. Done by turning off the navigation controller's `InteractivePopGestureRecognizer` in `App.CreateWindow` (iOS only). Compile-checked; awaiting the owner's device check.
+- Long-press reset fixed (owner feedback 2026-12-17): long-press now uses MAUI's native `LongPressGestureRecognizer` (reliable on iOS touch; cancels on scroll movement) instead of the pointer timer. Started puzzles on Discover also get the Continue/View Artwork, Restart, Delete menu (unstarted ones just open); My Artwork keeps the long-press plus its visible '...' button. Verified on the Android emulator: long-press -> Restart -> confirm -> 0%.
 
 ## Known deviations from the design boards (written spec wins)
 - Accessibility rows are informational (no chevrons) because they reflect system settings.

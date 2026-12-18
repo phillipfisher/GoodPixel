@@ -79,7 +79,6 @@ public sealed class ArtworkView : TabView
             ItemTemplate = new DataTemplate(() => new PuzzleTile(OpenAsync, ActionsAsync, ActionsAsync, artworkStyle: true)),
             Margin = new Thickness(Theme.PagePadding - 6, 0),
         };
-        _list.Scrolled += (_, _) => LongPress.CancelAll();
         _list.SizeChanged += (_, _) =>
         {
             if (_list.Width > 0)
@@ -228,11 +227,19 @@ public sealed class ArtworkView : TabView
 
     private async Task ActionsAsync(LibraryItem item)
     {
-        if (this.FindAppPage() is not { } page)
+        if (this.FindAppPage() is { } page)
         {
-            return;
+            await ArtworkActions.ShowMenuAsync(page, item);
         }
+    }
+}
 
+/// <summary>Shared artwork menu and Restart/Delete confirmations that state the exact consequence for the item's source.</summary>
+public static class ArtworkActions
+{
+    /// <summary>Long-press / "more" menu: Continue (or View Artwork), Restart, Delete.</summary>
+    public static async Task ShowMenuAsync(AppPage page, LibraryItem item)
+    {
         var preview = new PuzzleThumb { Item = item, HeightRequest = 220, WidthRequest = 220, HorizontalOptions = LayoutOptions.Center };
         AutomationProperties.SetIsInAccessibleTree(preview, false);
         var completed = item.Status == ProgressStatus.Completed;
@@ -248,18 +255,14 @@ public sealed class ArtworkView : TabView
                 await PlayLauncher.OpenAsync(page, item.PuzzleId);
                 break;
             case 1:
-                await ArtworkActions.ConfirmRestartAsync(page, item);
+                await ConfirmRestartAsync(page, item);
                 break;
             case 2:
-                await ArtworkActions.ConfirmDeleteAsync(page, item);
+                await ConfirmDeleteAsync(page, item);
                 break;
         }
     }
-}
 
-/// <summary>Shared Restart/Delete confirmations that state the exact consequence for the item's source.</summary>
-public static class ArtworkActions
-{
     public static async Task<bool> ConfirmRestartAsync(AppPage page, LibraryItem item)
     {
         var ok = await page.ShowDialogAsync(

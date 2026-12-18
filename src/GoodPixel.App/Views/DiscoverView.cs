@@ -118,11 +118,10 @@ public sealed class DiscoverView : TabView
             Header = header,
             EmptyView = _empty,
             SelectionMode = SelectionMode.None,
-            ItemTemplate = new DataTemplate(() => new PuzzleTile(OpenAsync)),
+            ItemTemplate = new DataTemplate(() => new PuzzleTile(OpenAsync, ActionsAsync)),
             Margin = new Thickness(Theme.PagePadding - 6, 0),
             ItemSizingStrategy = ItemSizingStrategy.MeasureAllItems,
         };
-        _list.Scrolled += (_, _) => LongPress.CancelAll();
         _list.SizeChanged += (_, _) => UpdateSpan();
         Content = _list;
         Connectivity.Current.ConnectivityChanged += (_, _) => Dispatcher.Dispatch(UpdateOffline);
@@ -266,6 +265,24 @@ public sealed class DiscoverView : TabView
         if (this.FindAppPage() is { } page)
         {
             await PlayLauncher.OpenAsync(page, item.PuzzleId);
+        }
+    }
+
+    private async Task ActionsAsync(LibraryItem item)
+    {
+        // Only a started puzzle has anything to continue, restart or delete; an unstarted one just opens.
+        if (this.FindAppPage() is not { } page)
+        {
+            return;
+        }
+
+        if (item.Status == ProgressStatus.NotStarted)
+        {
+            await PlayLauncher.OpenAsync(page, item.PuzzleId);
+        }
+        else
+        {
+            await ArtworkActions.ShowMenuAsync(page, item);
         }
     }
 
