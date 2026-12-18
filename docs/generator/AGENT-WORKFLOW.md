@@ -58,7 +58,7 @@ How to handle failures:
 * Exit 5: conflict (UUID, existing file, dirty checkout). Investigate; never force.
 * Exit 6: git/gh or authentication failure. Report it and stop.
 
-Do not retry `submit` blindly: check whether the branch or PR already exists.
+Do not retry `submit` blindly: check whether the branch or PR already exists. If a recent authenticated gh supports attachments, add `--attach-previews` to both submit invocations to include a package-derived solution gallery inline in the PR. Otherwise submit normally and verify the official content repository’s automatic Publish inline review comment; do not commit PNGs into a content PR.
 
 ## Recurring task prompt (copy and paste)
 

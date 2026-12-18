@@ -273,7 +273,7 @@ A package that is already present with identical bytes reports `already-present`
 
 ```bash
 goodpixel submit --repo-dir ./GoodPixel.Content --branch content/2027-01-winter \
-  --title "Add 25 winter puzzles" --body "Provenance: ..." --dry-run
+  --title "Add 25 winter puzzles" --body "Provenance: ..." --attach-previews --dry-run
 ```
 
 1. Checks that the `origin` remote is an allow-listed GitHub repository (`--allow-repo`, default
@@ -282,6 +282,8 @@ goodpixel submit --repo-dir ./GoodPixel.Content --branch content/2027-01-winter 
    (`submit.package_modified`). Unrelated changes are left untouched and reported.
 3. Validates everything again.
 4. Runs `git switch -c`, `git add -- <paths>`, `git commit`, `git push -u` and `gh pr create --draft`.
+
+With `--attach-previews`, submit renders the exact validated new packages to a temporary directory and gives modern GitHub CLI (test `gh pr create --help` for `--attach`) a Markdown solution gallery and up to 50 PNG attachments. The gallery appears directly in the draft PR; images are not committed or included in packages. Dry runs report the planned attachment count without rendering or uploading. Old CLI versions fail before git changes when attachment mode is requested. An upload/PR error may occur after push or partial PR creation, so inspect the branch and PR before retrying. Without attachment support, submit normally and rely on GoodPixel.Content's automated PR review gallery.
 
 It never merges. Authentication uses your existing git credential helper and `gh auth login`. No token is ever
 passed on the command line or stored, and command output is redacted.

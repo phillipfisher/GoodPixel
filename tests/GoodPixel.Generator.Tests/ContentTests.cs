@@ -194,14 +194,33 @@ public class ContentRepositoryTests
 
 public class SubmitServiceTests
 {
-    private sealed class FakeRunner(string remote, string status) : IProcessRunner
+    private sealed class FakeRunner(string remote, string status, bool supportsAttachments = true) : IProcessRunner
     {
         public List<string> Calls { get; } = [];
+        public string? GalleryBody { get; private set; }
+        public List<byte[]> AttachmentBytes { get; } = [];
 
         public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, string workingDirectory, CancellationToken ct = default)
         {
             var args = arguments.Count > 1 && arguments[0] == "-C" ? arguments.Skip(2).ToList() : arguments.ToList();
             Calls.Add(fileName + " " + string.Join(' ', args));
+            if (fileName == "gh" && args.Contains("--help"))
+            {
+                return Task.FromResult(new ProcessResult(0, supportsAttachments ? "--attach file" : "old gh", string.Empty));
+            }
+
+            if (fileName == "gh" && args.Contains("--body-file"))
+            {
+                GalleryBody = File.ReadAllText(Path.Combine(workingDirectory, args[args.IndexOf("--body-file") + 1]));
+                for (var i = 0; i < args.Count - 1; i++)
+                {
+                    if (args[i] == "--attach")
+                    {
+                        AttachmentBytes.Add(File.ReadAllBytes(Path.Combine(workingDirectory, args[i + 1])));
+                    }
+                }
+            }
+
             var output = fileName == "gh"
                 ? "https://github.com/goodpixel/content/pull/7\n"
                 : args[0] switch
@@ -301,6 +320,38 @@ public class SubmitServiceTests
             Assert.StartsWith("gh pr create --draft --repo goodpixel/content --base main --head content/2026-12-winter", gh, StringComparison.Ordinal);
             Assert.Equal(gh, runner.Calls[^1]);
             Assert.DoesNotContain(runner.Calls, c => c.Contains("merge", StringComparison.Ordinal) || c.Contains("--force", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task Attach_previews_renders_exact_package_and_preserves_draft_only()
+    {
+        var (fx, rel) = await RepoWithNewPackageAsync();
+        using (fx)
+        {
+            var runner = new FakeRunner("https://github.com/goodpixel/content.git", $"?? {rel}\n");
+            var result = await new SubmitService(runner).SubmitAsync(Options(fx.Repo) with { AttachPreviews = true }, Ct);
+            Assert.Equal(1, result.PreviewAttachments);
+            Assert.Contains("Snow Owl", runner.GalleryBody!);
+            Assert.Contains("<!-- goodpixel-inline-gallery -->", runner.GalleryBody!);
+            Assert.Contains("![Solution](./", runner.GalleryBody!);
+            var png = Assert.Single(runner.AttachmentBytes);
+            Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, png[..8]);
+            Assert.Equal([rel], result.Paths);
+            Assert.Contains(runner.Calls, c => c.StartsWith("gh pr create --draft", StringComparison.Ordinal) && c.Contains("--attach", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task Old_gh_rejected_before_changing_git()
+    {
+        var (fx, rel) = await RepoWithNewPackageAsync();
+        using (fx)
+        {
+            var runner = new FakeRunner("https://github.com/goodpixel/content.git", $"?? {rel}\n", supportsAttachments: false);
+            var ex = await Assert.ThrowsAsync<GeneratorException>(() => new SubmitService(runner).SubmitAsync(Options(fx.Repo) with { AttachPreviews = true }, Ct));
+            Assert.Equal("external.gh_attach_unavailable", ex.Code);
+            Assert.DoesNotContain(runner.Calls, c => c.StartsWith("git switch", StringComparison.Ordinal));
         }
     }
 

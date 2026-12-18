@@ -552,7 +552,8 @@ public static class GoodPixelCli
         var baseBranch = new Option<string>("--base") { Description = "Protected publication branch.", DefaultValueFactory = _ => "main" };
         var allow = new Option<string[]>("--allow-repo") { Description = $"Allowed owner/name target(s). Default: {DefaultContentRepository}.", AllowMultipleArgumentsPerToken = true };
         var dryRun = new Option<bool>("--dry-run") { Description = "Show the exact git/gh steps without running them." };
-        var cmd = new Command("submit", "Commit staged packages to a new branch and open a DRAFT pull request with gh. Never merges.") { repoDir, branch, title, body, remote, baseBranch, allow, dryRun };
+        var attachPreviews = new Option<bool>("--attach-previews") { Description = "Render and attach a solution gallery to the draft PR (requires gh with --attach support). Previews are not committed." };
+        var cmd = new Command("submit", "Commit staged packages to a new branch and open a DRAFT pull request with gh. Never merges.") { repoDir, branch, title, body, remote, baseBranch, allow, dryRun, attachPreviews };
         Bind(cmd, stdout, stderr, async (pr, ctx, ct) =>
         {
             var allowed = pr.GetValue(allow) is { Length: > 0 } a ? a : [DefaultContentRepository];
@@ -565,6 +566,7 @@ public static class GoodPixelCli
                 Base = pr.GetValue(baseBranch)!,
                 AllowedRepositories = allowed,
                 DryRun = pr.GetValue(dryRun),
+                AttachPreviews = pr.GetValue(attachPreviews),
             };
             if (pr.GetValue(body) is { } b)
             {

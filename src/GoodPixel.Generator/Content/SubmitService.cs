@@ -22,6 +22,9 @@ public sealed record SubmitOptions
     public required IReadOnlyList<string> AllowedRepositories { get; init; }
 
     public bool DryRun { get; init; }
+
+    /// <summary>Render the submitted packages and attach their solutions to the draft PR using a recent gh.</summary>
+    public bool AttachPreviews { get; init; }
 }
 
 public sealed record SubmitResult
@@ -37,6 +40,8 @@ public sealed record SubmitResult
     public IReadOnlyList<string> IgnoredChanges { get; init; } = [];
 
     public string? PullRequestUrl { get; init; }
+
+    public int PreviewAttachments { get; init; }
 
     public IReadOnlyList<string> Commands { get; init; } = [];
 }
@@ -127,32 +132,65 @@ public sealed partial class SubmitService
         WithdrawalList.Load(Path.Combine(root, WithdrawalList.FileName));
         intended.Sort(StringComparer.Ordinal);
 
+        var addedPackages = options.AttachPreviews
+            ? intended.Where(p => p.EndsWith(Formats.Packages.PuzzlePackage.FileExtension, StringComparison.Ordinal)).ToList()
+            : [];
+        if (addedPackages.Count > ReviewGallery.MaxAttachments)
+        {
+            throw GeneratorException.Options("submit.too_many_previews", "A review PR can attach at most 50 solutions. Split the batch or use the content repository's automated review gallery.", "attach-previews");
+        }
+
         var commands = new List<string>
         {
             $"git switch -c {options.Branch}",
             $"git add -- {string.Join(' ', intended)}",
             $"git commit -m \"{options.Title}\"",
             $"git push -u {options.Remote} {options.Branch}",
-            $"gh pr create --draft --repo {repo} --base {options.Base} --head {options.Branch}",
+            $"gh pr create --draft --repo {repo} --base {options.Base} --head {options.Branch}" +
+                (addedPackages.Count > 0 ? $" --body-file <gallery.md> --attach <solution.png> (×{addedPackages.Count})" : string.Empty),
         };
 
         if (options.DryRun)
         {
-            return new SubmitResult { Repository = repo, Branch = options.Branch, DryRun = true, Paths = intended, IgnoredChanges = ignored, Commands = commands };
+            return new SubmitResult { Repository = repo, Branch = options.Branch, DryRun = true, Paths = intended, IgnoredChanges = ignored, PreviewAttachments = addedPackages.Count, Commands = commands };
         }
 
+        // Check capability and render before changing a branch. Only the exact validated package bytes are rendered.
+        if (addedPackages.Count > 0)
+        {
+            var help = await _runner.RunAsync("gh", ["pr", "create", "--help"], root, ct).ConfigureAwait(false);
+            if (help.ExitCode != 0 || !help.StandardOutput.Contains("--attach", StringComparison.Ordinal))
+            {
+                throw new GeneratorException(ErrorKind.External, "external.gh_attach_unavailable",
+                    "GitHub CLI does not support image attachments. Upgrade gh, or submit without --attach-previews to use the repository's automatic review gallery.");
+            }
+        }
+
+        using var gallery = addedPackages.Count > 0
+            ? await ReviewGallery.CreateAsync(root, addedPackages, options.Body, ct).ConfigureAwait(false)
+            : null;
         await Git(root, ["switch", "-c", options.Branch], ct).ConfigureAwait(false);
         await Git(root, ["add", "--", .. intended], ct).ConfigureAwait(false);
         await Git(root, ["commit", "-m", options.Title, "--", .. intended], ct).ConfigureAwait(false);
         await Git(root, ["push", "-u", options.Remote, options.Branch], ct).ConfigureAwait(false);
-        var pr = await _runner.RunAsync(
-            "gh",
-            ["pr", "create", "--draft", "--repo", repo, "--base", options.Base, "--head", options.Branch, "--title", options.Title, "--body", options.Body],
-            root,
-            ct).ConfigureAwait(false);
+        List<string> prArgs = ["pr", "create", "--draft", "--repo", repo, "--base", options.Base, "--head", options.Branch, "--title", options.Title];
+        if (gallery is null)
+        {
+            prArgs.AddRange(["--body", options.Body]);
+        }
+        else
+        {
+            prArgs.AddRange(["--body-file", "gallery.md"]);
+            foreach (var file in gallery.Files)
+            {
+                prArgs.AddRange(["--attach", file]);
+            }
+        }
+
+        var pr = await _runner.RunAsync("gh", prArgs, gallery?.DirectoryPath ?? root, ct).ConfigureAwait(false);
         if (pr.ExitCode != 0)
         {
-            throw new GeneratorException(ErrorKind.External, "external.gh_failed", "gh pr create failed: " + pr.StandardError.Trim(), root, remediation: "Run 'gh auth login' and retry; the branch was already pushed.");
+            throw new GeneratorException(ErrorKind.External, "external.gh_failed", "gh pr create failed: " + Redact(pr.StandardError.Trim()), root, remediation: "The branch was already pushed and a PR may have been created. Check GitHub for the branch/PR before retrying or adding a gallery comment.");
         }
 
         return new SubmitResult
@@ -162,6 +200,7 @@ public sealed partial class SubmitService
             DryRun = false,
             Paths = intended,
             IgnoredChanges = ignored,
+            PreviewAttachments = addedPackages.Count,
             PullRequestUrl = pr.StandardOutput.Trim().Split('\n').LastOrDefault()?.Trim(),
             Commands = commands,
         };
