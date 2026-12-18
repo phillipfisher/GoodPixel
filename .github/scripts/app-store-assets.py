@@ -25,15 +25,15 @@ READY = {"PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN
 
 def load_assets():
     assets = []
-    for directory, dims, category in (("iphone", (1206, 2622), SCREEN_CAT), ("promo", (5244, 2950), CREATIVE_CAT)):
+    for directory, dims, category in (("iphone", (1206, 2622), SCREEN_CAT), ("ipad", (2048, 2732), SCREEN_CAT), ("promo", (5244, 2950), CREATIVE_CAT)):
         for path in sorted((ROOT / "assets" / directory).glob("*.png")):
             content = path.read_bytes()
             if content[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" or struct.unpack(">II", content[16:24]) != dims or content[24:26] != b"\x08\x02":
                 raise ValueError(f"Invalid RGB PNG or dimensions: {path.name}")
             name = "GoodPixel-" + hashlib.sha256(content).hexdigest()[:24] + "-" + path.stem[:42]
-            assets.append({"path": path, "content": content, "dims": dims, "category": category, "name": name})
-    if not 1 <= sum(a["category"] == SCREEN_CAT for a in assets) <= 10 or sum(a["category"] == CREATIVE_CAT for a in assets) != 1:
-        raise ValueError("Expected 1-10 iPhone screenshots and one universal header")
+            assets.append({"path": path, "content": content, "dims": dims, "category": category, "device": directory, "name": name})
+    if not 1 <= sum(a["device"] == "iphone" for a in assets) <= 10 or not 1 <= sum(a["device"] == "ipad" for a in assets) <= 10 or sum(a["category"] == CREATIVE_CAT for a in assets) != 1:
+        raise ValueError("Expected 1-10 screenshots each for iPhone and iPad, and one universal header")
     return assets
 
 
@@ -90,15 +90,15 @@ def targets(ref, asset):
             group = mapping["placementGroupId"]
             compatible = specs.intersection(mapping["specs"])
             if not compatible or group not in policies.get(tid, {}): continue
-            if asset["category"] == SCREEN_CAT and "IPHONE" not in group: continue
+            if asset["category"] == SCREEN_CAT and asset["device"].upper() not in group: continue
             if asset["category"] == CREATIVE_CAT:
                 platform = profiles.get(group, {}).get("platform", "")
                 if any(x in platform for x in ("MAC","TV","VISION","WATCH")): continue
             candidates.append((tid, group, compatible, policies[tid][group]))
         if asset["category"] == SCREEN_CAT and len(candidates) > 1:
-            medium = [c for c in candidates if "IPHONE_DYNAMIC_ISLAND_MEDIUM" in c[1]]
-            if len(medium) == 1: candidates = medium
-            else: raise ValueError(f"Ambiguous iPhone placement: {[c[1] for c in candidates]}")
+            preferred = [c for c in candidates if ("IPHONE_DYNAMIC_ISLAND_MEDIUM" in c[1] if asset["device"] == "iphone" else ("IPAD" in c[1] and ("LARGE" in c[1] or "13" in c[1])))]
+            if len(preferred) == 1: candidates = preferred
+            else: raise ValueError(f"Ambiguous {asset['device']} placement: {[c[1] for c in candidates]}")
         result.extend(candidates)
     if not result or (asset["category"] == CREATIVE_CAT and not any(t[0] == HEADER for t in result)):
         raise ValueError(f"No compatible Apple placement for {asset['path'].name}; specs={sorted(specs)}; available placement types={[(t['placementTypeId'], t['acceptsAssetCategories'], t['specMappings']) for t in ref['placementTypes'] if t['placementTypeId'] in (SCREEN, HEADER)]}; policy groups={policies.get(SCREEN) if asset['category']==SCREEN_CAT else policies.get(HEADER)}")
