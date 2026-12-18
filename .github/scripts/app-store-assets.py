@@ -70,9 +70,9 @@ def preflight(api, config):
 def targets(ref, asset):
     dims = asset["dims"]
     specs = {s["specId"] for s in ref["imageSpecs"]
-             if (s["dimensions"]["minWidth"], s["dimensions"]["minHeight"]) == dims
-             and (s["dimensions"]["maxWidth"], s["dimensions"]["maxHeight"]) == dims
-             and ".png" in s["fileExtensions"] and len(asset["content"]) <= s["maxFileSize"]}
+             if s["dimensions"]["minWidth"] <= dims[0] <= s["dimensions"]["maxWidth"]
+             and s["dimensions"]["minHeight"] <= dims[1] <= s["dimensions"]["maxHeight"]
+             and any(x.lower().lstrip(".") == "png" for x in s["fileExtensions"]) and len(asset["content"]) <= s["maxFileSize"]}
     if not specs:
         raise ValueError(f"No Apple specification for {dims}")
     feature = listing.exactly_one([f for f in ref["features"] if f["featureId"] == "APP_STORE_VERSIONS"], "store version feature")
@@ -83,24 +83,25 @@ def targets(ref, asset):
         tid = typ["placementTypeId"]
         if asset["category"] == SCREEN_CAT:
             if tid != SCREEN: continue
-        elif tid != HEADER and "SEARCH_RESULT" not in tid: continue
+        elif tid != HEADER: continue
         if asset["category"] not in typ["acceptsAssetCategories"]: continue
         candidates = []
         for mapping in typ["specMappings"]:
             group = mapping["placementGroupId"]
             compatible = specs.intersection(mapping["specs"])
             if not compatible or group not in policies.get(tid, {}): continue
-            if asset["category"] == SCREEN_CAT and "IPHONE_DYNAMIC_ISLAND_MEDIUM" not in group: continue
+            if asset["category"] == SCREEN_CAT and "IPHONE" not in group: continue
             if asset["category"] == CREATIVE_CAT:
                 platform = profiles.get(group, {}).get("platform", "")
-                if platform and not any(x in platform for x in ("IPHONE","IPAD","IOS","UNIVERSAL","APP_STORE")): continue
                 if any(x in platform for x in ("MAC","TV","VISION","WATCH")): continue
             candidates.append((tid, group, compatible, policies[tid][group]))
-        if asset["category"] == SCREEN_CAT and len(candidates) != 1:
-            raise ValueError("Apple medium iPhone placement is ambiguous or missing")
+        if asset["category"] == SCREEN_CAT and len(candidates) > 1:
+            medium = [c for c in candidates if "IPHONE_DYNAMIC_ISLAND_MEDIUM" in c[1]]
+            if len(medium) == 1: candidates = medium
+            else: raise ValueError(f"Ambiguous iPhone placement: {[c[1] for c in candidates]}")
         result.extend(candidates)
     if not result or (asset["category"] == CREATIVE_CAT and not any(t[0] == HEADER for t in result)):
-        raise ValueError("No compatible Apple placement")
+        raise ValueError(f"No compatible Apple placement for {asset['path'].name}; specs={sorted(specs)}; available placement types={[(t['placementTypeId'], t['acceptsAssetCategories'], t['specMappings']) for t in ref['placementTypes'] if t['placementTypeId'] in (SCREEN, HEADER)]}; policy groups={policies.get(SCREEN) if asset['category']==SCREEN_CAT else policies.get(HEADER)}")
     return result
 
 
