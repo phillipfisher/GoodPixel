@@ -32,11 +32,26 @@ public sealed class App : Application
         nav.Themed(NavigationPage.BarBackgroundColorProperty, Theme.Background);
         nav.Themed(VisualElement.BackgroundColorProperty, Theme.Background);
         var window = new Window(nav) { Title = "Good Pixel" };
+#if IOS
+        // Owner decision: back is only the toolbar button (and Android's system back), never the iOS edge swipe.
+        nav.HandlerChanged += (_, _) => DisableSwipeBack(nav);
+        nav.Pushed += (_, _) => DisableSwipeBack(nav);
+#endif
         window.Stopped += (_, _) => OnBackgrounding();
         window.Deactivated += (_, _) => Backgrounding?.Invoke(this, EventArgs.Empty);
         window.Resumed += (_, _) => OnForegrounded();
         return window;
     }
+
+#if IOS
+    private static void DisableSwipeBack(NavigationPage nav)
+    {
+        if (nav.Handler is UIKit.UINavigationController { InteractivePopGestureRecognizer: { } swipe })
+        {
+            swipe.Enabled = false;
+        }
+    }
+#endif
 
     private async Task StartAsync()
     {
