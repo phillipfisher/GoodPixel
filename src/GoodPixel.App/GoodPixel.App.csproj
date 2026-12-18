@@ -10,7 +10,7 @@
     <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
 
     <ApplicationTitle>Good Pixel</ApplicationTitle>
-    <ApplicationId>com.sournerd.goodpixel</ApplicationId>
+    <ApplicationId>com.phillipfisher.goodpixel</ApplicationId>
     <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
 

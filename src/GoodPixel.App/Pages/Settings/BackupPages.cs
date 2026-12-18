@@ -107,8 +107,8 @@ public sealed class BackupPage : SubPage
             var types = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
             {
                 [DevicePlatform.Android] = [FileHelpers.BackupMime, "application/zip", "application/octet-stream"],
-                [DevicePlatform.iOS] = ["com.sournerd.goodpixel.backup", "public.zip-archive"],
-                [DevicePlatform.MacCatalyst] = ["com.sournerd.goodpixel.backup", "public.zip-archive"],
+                [DevicePlatform.iOS] = ["com.phillipfisher.goodpixel.backup", "public.zip-archive"],
+                [DevicePlatform.MacCatalyst] = ["com.phillipfisher.goodpixel.backup", "public.zip-archive"],
             });
             var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = AppResources.RestoreBackup, FileTypes = types });
             if (file is null)

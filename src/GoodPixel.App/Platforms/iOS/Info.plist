@@ -59,7 +59,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.sournerd.goodpixel.puzzle</string>
+			<string>com.phillipfisher.goodpixel.puzzle</string>
 			<key>UTTypeDescription</key>
 			<string>Good Pixel Puzzle</string>
 			<key>UTTypeConformsTo</key>
@@ -81,7 +81,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.sournerd.goodpixel.backup</string>
+			<string>com.phillipfisher.goodpixel.backup</string>
 			<key>UTTypeDescription</key>
 			<string>Good Pixel Backup</string>
 			<key>UTTypeConformsTo</key>
@@ -113,7 +113,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.sournerd.goodpixel.puzzle</string>
+				<string>com.phillipfisher.goodpixel.puzzle</string>
 			</array>
 		</dict>
 		<dict>
@@ -125,7 +125,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.sournerd.goodpixel.backup</string>
+				<string>com.phillipfisher.goodpixel.backup</string>
 			</array>
 		</dict>
 	</array>

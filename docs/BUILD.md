@@ -13,7 +13,7 @@ All commands are run from the repository root and were run as written on Windows
 | Android SDK | platforms android-35/36, build-tools 35.0.0/36.0.0 (installed here) | |
 | Xcode | the version required by the iOS 27.2 workload | Mac only |
 
-**Targets:** iOS/iPadOS 15.0+, Android 8.0 (API 26)+, target SDK = latest supported by the workload. App ID `com.sournerd.goodpixel`, version 1.0.0 (1).
+**Targets:** iOS/iPadOS 15.0+, Android 8.0 (API 26)+, target SDK = latest supported by the workload. App ID `com.phillipfisher.goodpixel`, version 1.0.0 (1).
 
 **Upgrade policy:** stay on the current supported .NET/MAUI major version. Bump pinned versions in `Directory.Packages.props` together, then rerun the full test and build matrix below.
 
