@@ -1,0 +1,99 @@
+# Copy this file to .github/workflows/validate-content.yml in the content repository.
+#
+# Security model:
+# - Runs on `pull_request` (never `pull_request_target`), with read-only contents permission and no secrets.
+# - The validator is built from the *generator* repository at a pinned commit, never from the pull request,
+#   so a pull request cannot change the rules it is checked against.
+# - Pull request files are only read as data (ZIP/JSON/PNG). Nothing from the pull request is executed.
+name: Validate content
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Pin to a reviewed commit SHA of the generator repository (update deliberately).
+  GENERATOR_REPOSITORY: phillipfisher/GoodPixel
+  GENERATOR_REF: main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out content (full history for the immutability check)
+        uses: actions/checkout@v4
+        with:
+          path: content
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out pinned generator
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.GENERATOR_REPOSITORY }}
+          ref: ${{ env.GENERATOR_REF }}
+          path: generator
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: generator/global.json
+
+      - name: Build goodpixel CLI
+        run: dotnet build generator/src/GoodPixel.Generator.Cli -c Release -o "$RUNNER_TEMP/goodpixel"
+
+      - name: Check repository contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="origin/${{ github.base_ref }}"
+          else
+            BASE=""
+          fi
+          ARGS=(check-content content)
+          if [ -n "$BASE" ]; then ARGS+=(--base "$BASE"); fi
+          set +e
+          dotnet "$RUNNER_TEMP/goodpixel/goodpixel.dll" "${ARGS[@]}" --json > report.json
+          CODE=$?
+          set -e
+          dotnet "$RUNNER_TEMP/goodpixel/goodpixel.dll" "${ARGS[@]}" >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          exit $CODE
+
+      - name: Render review previews for added packages
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p previews
+          git -C content diff --name-only --diff-filter=A -z "origin/${{ github.base_ref }}...HEAD" -- puzzles \
+            | while IFS= read -r -d '' f; do
+                case "$f" in *.goodpixel) ;; *) continue ;; esac
+                base="$(basename "$f" .goodpixel)"
+                dotnet "$RUNNER_TEMP/goodpixel/goodpixel.dll" preview "content/$f" -o "previews/$base.solution.png" --legend "previews/$base.legend.png" -q || true
+                dotnet "$RUNNER_TEMP/goodpixel/goodpixel.dll" preview "content/$f" --variant numbered -o "previews/$base.numbered.png" -q || true
+              done
+
+      - name: Upload review report and previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-review
+          path: |
+            report.json
+            previews/
+          if-no-files-found: ignore
+          retention-days: 14

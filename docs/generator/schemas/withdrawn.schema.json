@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/phillipfisher/GoodPixel/docs/generator/schemas/withdrawn.schema.json",
+  "title": "GoodPixel.Content withdrawn.json 1.x",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "entries"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "entries": {
+      "type": "array",
+      "description": "Append-only. sequence must be strictly increasing. The highest-sequence entry per puzzleId decides its state.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sequence", "puzzleId", "action", "date"],
+        "properties": {
+          "sequence": { "type": "integer", "minimum": 1 },
+          "puzzleId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+          "action": { "enum": ["retire", "revoke", "reinstate"] },
+          "date": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

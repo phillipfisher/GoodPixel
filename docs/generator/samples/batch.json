@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "defaults": {
+    "datePublished": "2026-12-18",
+    "fit": "crop",
+    "strictDifficulty": true
+  },
+  "puzzles": [
+    {
+      "source": "art/smiling-sun.png",
+      "id": "5a0d6b8e-6f1c-4b52-9c1e-0b7a1d2e3f01",
+      "name": "Smiling Sun",
+      "category": "Sky",
+      "tags": ["sun", "happy", "sample"],
+      "difficulty": "beginner",
+      "mode": "pixel-art",
+      "notes": "Original procedural pixel art (docs/generator/samples/tools/draw-sample-art.cs), drawn at 16x16 and upscaled 8x. Transparent corners."
+    },
+    {
+      "source": "art/little-sailboat.png",
+      "id": "5a0d6b8e-6f1c-4b52-9c1e-0b7a1d2e3f02",
+      "name": "Little Sailboat",
+      "category": "Ocean",
+      "tags": ["boat", "sea", "sample"],
+      "difficulty": "easy",
+      "mode": "auto",
+      "notes": "Original procedural pixel art at 32x32 upscaled 6x; auto mode detects the block size."
+    },
+    {
+      "source": "art/mushroom-cottage.png",
+      "id": "5a0d6b8e-6f1c-4b52-9c1e-0b7a1d2e3f03",
+      "name": "Mushroom Cottage",
+      "category": "Fantasy",
+      "tags": ["mushroom", "house", "sample"],
+      "difficulty": "medium",
+      "mode": "photo",
+      "notes": "Original procedural illustration with gradients; photo mode area-averages and quantizes."
+    },
+    {
+      "source": "art/hot-air-balloons.png",
+      "id": "5a0d6b8e-6f1c-4b52-9c1e-0b7a1d2e3f04",
+      "name": "Hot Air Balloons",
+      "category": "Sky",
+      "tags": ["balloon", "travel", "sample"],
+      "difficulty": "hard",
+      "mode": "photo",
+      "notes": "Original procedural 4:3 scene; centre-cropped to square."
+    },
+    {
+      "source": "art/mountain-lake.png",
+      "id": "5a0d6b8e-6f1c-4b52-9c1e-0b7a1d2e3f05",
+      "name": "Mountain Lake Sunset",
+      "category": "Nature",
+      "tags": ["mountain", "lake", "sunset", "sample"],
+      "difficulty": "expert",
+      "mode": "photo",
+      "crop": [80, 0, 480, 480],
+      "dither": "ordered",
+      "notes": "Original procedural landscape; explicit crop and ordered dithering."
+    }
+  ]
+}

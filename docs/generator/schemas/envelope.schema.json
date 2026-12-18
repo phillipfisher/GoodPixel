@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/phillipfisher/GoodPixel/docs/generator/schemas/envelope.schema.json",
+  "title": "goodpixel --json result envelope 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "command", "success", "result", "warnings", "errors"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "command": {
+      "enum": ["goodpixel", "generate", "validate", "inspect", "preview", "batch", "inventory", "duplicates", "stage", "submit", "check-content"]
+    },
+    "success": { "type": "boolean", "description": "True exactly when the exit code is 0." },
+    "result": { "type": ["object", "null"], "description": "Command-specific; null when the command failed before producing a result." },
+    "warnings": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } },
+    "errors": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
+  },
+  "$defs": {
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)*$" },
+        "message": { "type": "string" },
+        "path": { "type": "string" },
+        "field": { "type": "string" },
+        "remediation": { "type": "string" }
+      }
+    }
+  }
+}
