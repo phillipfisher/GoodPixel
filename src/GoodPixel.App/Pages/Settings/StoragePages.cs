@@ -1,4 +1,4 @@
-﻿using GoodPixel.App.Infrastructure;
+using GoodPixel.App.Infrastructure;
 using GoodPixel.App.Resources.Strings;
 using GoodPixel.App.Services;
 using GoodPixel.Content.Sync;
@@ -148,10 +148,6 @@ public sealed class DownloadsPage : SubPage
                     lines.Add(Labels.Format(AppResources.SyncWaitingQuotaFormat, r.DeferredForQuota));
                 }
 
-                if (r.PendingConfirmation > 0)
-                {
-                    lines.Add(Labels.Format(AppResources.SyncPendingFormat, r.PendingConfirmation));
-                }
 
                 if (r.Status == SyncStatus.CompletedWithErrors)
                 {
@@ -163,8 +159,8 @@ public sealed class DownloadsPage : SubPage
                 return AppResources.SyncOffline;
             case SyncStatus.WifiRequired:
                 return AppResources.SyncWifiRequired;
-            case SyncStatus.GatewaysUnavailable:
-                return AppResources.SyncGatewaysUnavailable;
+            case SyncStatus.SourceUnavailable:
+                return AppResources.SyncSourceUnavailable;
             case SyncStatus.AlreadyRunning:
                 return AppResources.Checking;
             case SyncStatus.NotConfigured:

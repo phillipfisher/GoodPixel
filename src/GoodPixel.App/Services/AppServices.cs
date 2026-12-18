@@ -19,12 +19,13 @@ public sealed class AppServices
         paths.EnsureCreated();
         Settings = new SettingsStore(paths);
         Library = new LibraryService(paths, new BundledContent());
-        Backup = new BackupService(Library, Settings, AppInfo.Current.VersionString, new ArweaveProvenanceVerifier(OfficialPublisher.Config.WhitelistedOwners));
+        Backup = new BackupService(Library, Settings, AppInfo.Current.VersionString, new OfficialCatalogVerifier(Library));
         Feedback = new FeedbackService(Settings, PlatformFeedback.CreateAudio(), PlatformFeedback.CreateHaptics());
         Thumbnails = new ThumbnailCache();
+        // Platform-native handler; GitHub requires a User-Agent. No credentials are ever sent.
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("GoodPixel/" + AppInfo.Current.VersionString);
-        Sync = new ContentSyncService(OfficialPublisher.Config, new LibraryContentStore(Library, Settings), new MauiNetworkPolicy(Settings), http);
+        Sync = new ContentSyncService(OfficialContent.Repository, new LibraryContentStore(Library, Settings), new MauiNetworkPolicy(Settings), http);
     }
 
     public static AppServices Current { get; private set; } = null!;

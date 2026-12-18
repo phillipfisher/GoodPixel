@@ -21,6 +21,9 @@ public static class BackupFlow
             long size = 0;
             plan = await page.BusyAsync(AppResources.ReadingBackup, async () =>
             {
+                // Official packages in a backup are recognised by the content library's file listing; refresh it first
+                // (best effort: offline or unreachable simply leaves the last known listing).
+                await AppServices.Current.CheckForContentAsync(Content.Sync.SyncTrigger.Manual);
                 try
                 {
                     stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);

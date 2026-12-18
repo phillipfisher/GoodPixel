@@ -406,19 +406,14 @@ public sealed class LibraryService : IDisposable
     public Task<ImportResult> AddPersonalAsync(PuzzlePackage package, CancellationToken ct = default) =>
         MutateAsync(() => AddPackageLocked(package, PuzzleStorageSource.Personal), ct);
 
-    /// <summary>Stores a verified official download. Caller is responsible for cryptographic verification.</summary>
-    public Task<ImportResult> AddDownloadedAsync(PuzzlePackage package, string transactionId, byte[]? provenance, CancellationToken ct = default) =>
+    /// <summary>Stores an official download from the content repository. Caller is responsible for validating its origin.</summary>
+    public Task<ImportResult> AddDownloadedAsync(PuzzlePackage package, string? sourcePath, string? blobSha, CancellationToken ct = default) =>
         MutateAsync(() =>
         {
-            if (provenance is not null)
-            {
-                AtomicFile.WriteAllBytes(_paths.ProvenanceFile(transactionId), provenance);
-            }
-
             var result = AddPackageLocked(package, PuzzleStorageSource.Downloaded);
             if (result.Status is ImportStatus.Added or ImportStatus.AlreadyPresent)
             {
-                SetOfficialLocked(package.PuzzleId, r => r with { TransactionId = transactionId });
+                SetOfficialLocked(package.PuzzleId, r => r with { SourcePath = sourcePath ?? r.SourcePath, BlobSha = blobSha ?? r.BlobSha });
             }
 
             return result;

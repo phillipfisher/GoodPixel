@@ -2,8 +2,8 @@ using System.Net;
 
 namespace GoodPixel.Content.Network;
 
-/// <summary>Outcome category of a single gateway request.</summary>
-public enum GatewayStatus
+/// <summary>Outcome category of a single HTTP request.</summary>
+public enum FetchStatus
 {
     /// <summary>HTTP 200 with a body within limits.</summary>
     Ok,
@@ -11,10 +11,10 @@ public enum GatewayStatus
     /// <summary>HTTP 404.</summary>
     NotFound,
 
-    /// <summary>HTTP 202 (e.g. transaction pending).</summary>
-    Pending,
+    /// <summary>HTTP 403 or 429 (GitHub's unauthenticated rate limit).</summary>
+    RateLimited,
 
-    /// <summary>Other HTTP error status.</summary>
+    /// <summary>Any other HTTP status.</summary>
     HttpError,
 
     /// <summary>Connection failure or timeout.</summary>
@@ -27,22 +27,22 @@ public enum GatewayStatus
     Invalid,
 }
 
-/// <summary>Result of a gateway request.</summary>
+/// <summary>Result of an HTTP request.</summary>
 /// <typeparam name="T">Value type.</typeparam>
 /// <param name="Status">Outcome category.</param>
-/// <param name="Value">Value when <see cref="GatewayStatus.Ok"/>.</param>
-public readonly record struct GatewayResult<T>(GatewayStatus Status, T? Value)
+/// <param name="Value">Value when <see cref="FetchStatus.Ok"/>.</param>
+public readonly record struct FetchResult<T>(FetchStatus Status, T? Value)
 {
     /// <summary>True when the request succeeded.</summary>
-    public bool IsOk => Status == GatewayStatus.Ok;
+    public bool IsOk => Status == FetchStatus.Ok;
 
-    internal static GatewayResult<T> Fail(GatewayStatus status) => new(status, default);
+    internal static FetchResult<T> Fail(FetchStatus status) => new(status, default);
 }
 
 /// <summary>Bounded HTTP helper: per-request timeout, size limits enforced on actual bytes read, no exceptions for network failures.</summary>
 internal static class BoundedHttp
 {
-    public static async Task<GatewayResult<byte[]>> SendAsync(
+    public static async Task<FetchResult<byte[]>> SendAsync(
         HttpClient http, Func<HttpRequestMessage> createRequest, long maxBytes, TimeSpan timeout, CancellationToken cancellationToken)
     {
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -50,25 +50,33 @@ internal static class BoundedHttp
         try
         {
             using var request = createRequest();
+            var requested = request.RequestUri;
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token).ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.NotFound)
+            if (response.RequestMessage?.RequestUri is { } final && requested is not null &&
+                (final.Scheme != Uri.UriSchemeHttps || !string.Equals(final.Host, requested.Host, StringComparison.OrdinalIgnoreCase)))
             {
-                return GatewayResult<byte[]>.Fail(GatewayStatus.NotFound);
+                // Redirected off-host or off HTTPS (handlers that report the final URI).
+                return FetchResult<byte[]>.Fail(FetchStatus.Invalid);
             }
 
-            if (response.StatusCode == HttpStatusCode.Accepted)
+            if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                return GatewayResult<byte[]>.Fail(GatewayStatus.Pending);
+                return FetchResult<byte[]>.Fail(FetchStatus.NotFound);
+            }
+
+            if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
+            {
+                return FetchResult<byte[]>.Fail(FetchStatus.RateLimited);
             }
 
             if (response.StatusCode != HttpStatusCode.OK)
             {
-                return GatewayResult<byte[]>.Fail(GatewayStatus.HttpError);
+                return FetchResult<byte[]>.Fail(FetchStatus.HttpError);
             }
 
             if (response.Content.Headers.ContentLength is { } declared && declared > maxBytes)
             {
-                return GatewayResult<byte[]>.Fail(GatewayStatus.TooLarge);
+                return FetchResult<byte[]>.Fail(FetchStatus.TooLarge);
             }
 
             var stream = await response.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false);
@@ -86,26 +94,26 @@ internal static class BoundedHttp
 
                     if (buffer.Length + read > maxBytes)
                     {
-                        return GatewayResult<byte[]>.Fail(GatewayStatus.TooLarge);
+                        return FetchResult<byte[]>.Fail(FetchStatus.TooLarge);
                     }
 
                     buffer.Write(chunk, 0, read);
                 }
 
-                return new(GatewayStatus.Ok, buffer.ToArray());
+                return new(FetchStatus.Ok, buffer.ToArray());
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return GatewayResult<byte[]>.Fail(GatewayStatus.NetworkError);
+            return FetchResult<byte[]>.Fail(FetchStatus.NetworkError);
         }
         catch (HttpRequestException)
         {
-            return GatewayResult<byte[]>.Fail(GatewayStatus.NetworkError);
+            return FetchResult<byte[]>.Fail(FetchStatus.NetworkError);
         }
         catch (IOException)
         {
-            return GatewayResult<byte[]>.Fail(GatewayStatus.NetworkError);
+            return FetchResult<byte[]>.Fail(FetchStatus.NetworkError);
         }
     }
 }

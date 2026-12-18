@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using GoodPixel.Core.Library;
 using GoodPixel.Formats;
 using GoodPixel.Formats.Json;
@@ -172,25 +172,26 @@ internal static class IndexCodec
     }
 }
 
-/// <summary>Per-puzzle official content state (verified Arweave provenance and withdrawal events).</summary>
+/// <summary>Per-puzzle official content state (GitHub content repository source and withdrawal events).</summary>
 public sealed record OfficialRecord
 {
     public required Guid PuzzleId { get; init; }
 
-    public string? TransactionId { get; init; }
+    /// <summary>Repository path the package was downloaded from.</summary>
+    public string? SourcePath { get; init; }
+
+    /// <summary>Git blob SHA-1 of the downloaded package.</summary>
+    public string? BlobSha { get; init; }
 
     public bool Retired { get; init; }
 
     public bool Revoked { get; init; }
 
-    /// <summary>Sequence of the most recent verified notice applied to this puzzle.</summary>
+    /// <summary>Sequence of the most recent withdrawal entry applied to this puzzle.</summary>
     public long LastNoticeSequence { get; init; }
 
-    /// <summary>Transaction of the most recent accepted notice, when one was applied.</summary>
-    public string? NoticeTransactionId { get; init; }
-
-    /// <summary>Confirming block height of the most recent accepted notice.</summary>
-    public long NoticeBlockHeight { get; init; }
+    /// <summary>Content repository commit the applied withdrawal entry was read from, when one was applied.</summary>
+    public string? NoticeRevision { get; init; }
 }
 
 public sealed record OfficialState
@@ -203,8 +204,14 @@ public sealed record OfficialState
 
     public DateTimeOffset? LastCheckAttempt { get; init; }
 
-    /// <summary>Arweave transactions fully processed (stored, deduplicated or permanently rejected).</summary>
-    public IReadOnlySet<string> HandledTransactions { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+    /// <summary>Git blobs fully processed (stored, deduplicated or permanently rejected).</summary>
+    public IReadOnlySet<string> HandledBlobs { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>Every git blob ever listed as an official package file; used to recognise official packages in backups.</summary>
+    public IReadOnlySet<string> KnownBlobs { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>Content repository commit last processed completely.</summary>
+    public string? ProcessedRevision { get; init; }
 
     public bool IsRevoked(Guid id) => Records.TryGetValue(id, out var r) && r.Revoked;
 
@@ -219,7 +226,7 @@ internal static class OfficialStateCodec
         using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Indented = true }))
         {
             w.WriteStartObject();
-            w.WriteNumber("schema", 1);
+            w.WriteNumber("schema", 2);
             w.WriteNumber("lastNoticeSequence", s.LastNoticeSequence);
             if (s.LastSuccessfulCheck is { } c)
             {
@@ -231,31 +238,35 @@ internal static class OfficialStateCodec
                 w.WriteString("lastCheckAttempt", StrictJson.FormatUtcInstant(a));
             }
 
-            w.WriteStartArray("handled");
-            foreach (var tx in s.HandledTransactions.Order(StringComparer.Ordinal))
+            if (s.ProcessedRevision is not null)
             {
-                w.WriteStringValue(tx);
+                w.WriteString("revision", s.ProcessedRevision);
             }
 
-            w.WriteEndArray();
+            WriteSet(w, "handledBlobs", s.HandledBlobs);
+            WriteSet(w, "knownBlobs", s.KnownBlobs);
 
             w.WriteStartArray("records");
             foreach (var r in s.Records.Values.OrderBy(r => r.PuzzleId))
             {
                 w.WriteStartObject();
                 w.WriteString("id", StrictJson.FormatUuid(r.PuzzleId));
-                if (r.TransactionId is not null)
+                if (r.SourcePath is not null)
                 {
-                    w.WriteString("tx", r.TransactionId);
+                    w.WriteString("path", r.SourcePath);
+                }
+
+                if (r.BlobSha is not null)
+                {
+                    w.WriteString("blob", r.BlobSha);
                 }
 
                 w.WriteBoolean("retired", r.Retired);
                 w.WriteBoolean("revoked", r.Revoked);
                 w.WriteNumber("seq", r.LastNoticeSequence);
-                if (r.NoticeTransactionId is not null)
+                if (r.NoticeRevision is not null)
                 {
-                    w.WriteString("noticeTx", r.NoticeTransactionId);
-                    w.WriteNumber("noticeBlock", r.NoticeBlockHeight);
+                    w.WriteString("noticeRev", r.NoticeRevision);
                 }
 
                 w.WriteEndObject();
@@ -286,25 +297,13 @@ internal static class OfficialStateCodec
                 records[id] = new OfficialRecord
                 {
                     PuzzleId = id,
-                    TransactionId = e.OptionalString("tx"),
+                    SourcePath = e.OptionalString("path"),
+                    BlobSha = e.OptionalString("blob"),
                     Retired = e.RequiredBool("retired"),
                     Revoked = e.RequiredBool("revoked"),
                     LastNoticeSequence = e.RequiredInteger("seq"),
-                    NoticeTransactionId = e.OptionalString("noticeTx"),
-                    NoticeBlockHeight = e.TryGetProperty("noticeBlock", out var nb) && nb.ValueKind == JsonValueKind.Number ? nb.GetInt64() : 0,
+                    NoticeRevision = e.OptionalString("noticeRev"),
                 };
-            }
-
-            var handled = new HashSet<string>(StringComparer.Ordinal);
-            if (root.TryGetProperty("handled", out var h) && h.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var tx in h.EnumerateArray())
-                {
-                    if (tx.ValueKind == JsonValueKind.String && tx.GetString() is { Length: > 0 and <= 64 } s)
-                    {
-                        handled.Add(s);
-                    }
-                }
             }
 
             var check = root.OptionalString("lastSuccessfulCheck");
@@ -315,7 +314,9 @@ internal static class OfficialStateCodec
                 LastNoticeSequence = root.RequiredInteger("lastNoticeSequence"),
                 LastSuccessfulCheck = check is null ? null : StrictJson.ParseUtcDate(check, out _),
                 LastCheckAttempt = attempt is null ? null : StrictJson.ParseUtcDate(attempt, out _),
-                HandledTransactions = handled,
+                HandledBlobs = ReadSet(root, "handledBlobs"),
+                KnownBlobs = ReadSet(root, "knownBlobs"),
+                ProcessedRevision = root.OptionalString("revision"),
             };
         }
         catch (FormatValidationException)
@@ -328,5 +329,33 @@ internal static class OfficialStateCodec
         {
             return new OfficialState();
         }
+    }
+
+    private static void WriteSet(Utf8JsonWriter w, string name, IReadOnlySet<string> values)
+    {
+        w.WriteStartArray(name);
+        foreach (var v in values.Order(StringComparer.Ordinal))
+        {
+            w.WriteStringValue(v);
+        }
+
+        w.WriteEndArray();
+    }
+
+    private static HashSet<string> ReadSet(JsonElement root, string name)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        if (root.TryGetProperty(name, out var a) && a.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var v in a.EnumerateArray())
+            {
+                if (v.ValueKind == JsonValueKind.String && v.GetString() is { Length: 40 } s)
+                {
+                    set.Add(s);
+                }
+            }
+        }
+
+        return set;
     }
 }

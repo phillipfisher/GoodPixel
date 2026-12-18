@@ -365,7 +365,7 @@
     <value>Progress is saved separately as a PNG with a small JSON file, so puzzle files are never changed. Backups are ZIP files with the .goodpixelbackup extension.</value>
   </data>
   <data name="FormatText3" xml:space="preserve">
-    <value>Official puzzles are published permanently on Arweave. Before one appears, Good Pixel checks on this device that it was signed by the publisher's address and that its bytes match. Files themselves carry no signature or secret.</value>
+    <value>Official puzzles are published in Good Pixel's public content library on GitHub. Before one appears, Good Pixel checks on this device that its bytes match the library's listing and that it is a valid puzzle. Files themselves carry no signature or secret.</value>
   </data>
   <data name="FormatText4" xml:space="preserve">
     <value>The complete format, with examples and test files, is in docs/03-format.md in the Good Pixel source code.</value>
@@ -638,7 +638,7 @@
     <value>No accounts, ads, analytics, trackers or profiles. Good Pixel never sends your photos, puzzles, progress or settings anywhere.</value>
   </data>
   <data name="PrivacyText3" xml:space="preserve">
-    <value>When official downloads are on, Good Pixel asks public Arweave gateways for new official puzzles over HTTPS. Like any website, a gateway can see your device's internet address. Nothing about you or your library is sent, and each puzzle is verified on this device before it appears.</value>
+    <value>When official downloads are on, Good Pixel asks GitHub (api.github.com and raw.githubusercontent.com) for new official puzzles over HTTPS, without any account. Like any website, GitHub can see your device's internet address. Nothing about you or your library is sent, and each puzzle is checked on this device before it appears.</value>
   </data>
   <data name="PrivacyText4" xml:space="preserve">
     <value>Photos: only the photo you pick in the system picker. Save to Photos: add-only access, asked the first time you save. Internet: only for official downloads. Good Pixel never asks for your camera, contacts, location or microphone.</value>
@@ -909,7 +909,7 @@ Already up to date: {2}</value>
   <data name="SyncError" xml:space="preserve">
     <value>Couldn't check for new puzzles. Please try again later.</value>
   </data>
-  <data name="SyncGatewaysUnavailable" xml:space="preserve">
+  <data name="SyncSourceUnavailable" xml:space="preserve">
     <value>Couldn't reach the puzzle library right now. Please try again later.</value>
   </data>
   <data name="SyncNotConfigured" xml:space="preserve">
@@ -920,9 +920,6 @@ Already up to date: {2}</value>
   </data>
   <data name="SyncPartial" xml:space="preserve">
     <value>Some puzzles couldn't be checked. They'll be tried again later.</value>
-  </data>
-  <data name="SyncPendingFormat" xml:space="preserve">
-    <value>Arriving soon: {0}</value>
   </data>
   <data name="SyncUpToDate" xml:space="preserve">
     <value>You're up to date.</value>

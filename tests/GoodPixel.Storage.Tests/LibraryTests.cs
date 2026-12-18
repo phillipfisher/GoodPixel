@@ -130,7 +130,7 @@ public sealed class LibraryTests : IDisposable
         var pkg = Fixtures.Package("medium");
         using (var lib = await NewLibraryAsync())
         {
-            Assert.Equal(ImportStatus.Added, (await lib.AddDownloadedAsync(pkg, new string('a', 43), null, Ct)).Status);
+            Assert.Equal(ImportStatus.Added, (await lib.AddDownloadedAsync(pkg, "puzzles/a/x--1.goodpixel", new string('a', 40), Ct)).Status);
             Assert.Contains(lib.DiscoverItems(), i => i.PuzzleId == pkg.PuzzleId);
             await lib.SaveProgressAsync(pkg, Fixtures.State(pkg, _clock.UtcNow), Fixtures.Painted(pkg.Image, 7), 7, Ct);
 
@@ -141,7 +141,7 @@ public sealed class LibraryTests : IDisposable
 
         using var again = await NewLibraryAsync();
         Assert.Equal(7, Assert.Single(again.ArtworkItems()).CorrectCount);
-        Assert.Equal(ImportStatus.Added, (await again.AddDownloadedAsync(pkg, new string('a', 43), null, Ct)).Status);
+        Assert.Equal(ImportStatus.Added, (await again.AddDownloadedAsync(pkg, "puzzles/a/x--1.goodpixel", new string('a', 40), Ct)).Status);
         Assert.True(again.IsPackageAvailable(pkg.PuzzleId));
         Assert.Equal(7, (await again.OpenAsync(pkg.PuzzleId, Ct)).Board.CorrectCount);
     }
@@ -151,17 +151,17 @@ public sealed class LibraryTests : IDisposable
     {
         var pkg = Fixtures.Package("medium");
         using var lib = await NewLibraryAsync();
-        await lib.AddDownloadedAsync(pkg, new string('b', 43), null, Ct);
+        await lib.AddDownloadedAsync(pkg, "puzzles/b/x--1.goodpixel", new string('b', 40), Ct);
         await lib.SaveProgressAsync(pkg, Fixtures.State(pkg, _clock.UtcNow), Fixtures.Painted(pkg.Image, 7), 7, Ct);
 
         await lib.RevokeAsync(pkg.PuzzleId, 1, Ct);
         Assert.Empty(lib.ArtworkItems());
         Assert.False(lib.Progress.Exists(pkg.PuzzleId));
         Assert.False(File.Exists(_root.Paths.PackageFile(PuzzleStorageSource.Downloaded, pkg.PuzzleId)));
-        Assert.Equal(ImportStatus.Revoked, (await lib.AddDownloadedAsync(pkg, new string('b', 43), null, Ct)).Status);
+        Assert.Equal(ImportStatus.Revoked, (await lib.AddDownloadedAsync(pkg, "puzzles/b/x--1.goodpixel", new string('b', 40), Ct)).Status);
 
         await lib.ReinstateAsync(pkg.PuzzleId, 2, Ct);
-        Assert.Equal(ImportStatus.Added, (await lib.AddDownloadedAsync(pkg, new string('b', 43), null, Ct)).Status);
+        Assert.Equal(ImportStatus.Added, (await lib.AddDownloadedAsync(pkg, "puzzles/b/x--1.goodpixel", new string('b', 40), Ct)).Status);
         Assert.Empty(lib.ArtworkItems());
     }
 

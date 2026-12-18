@@ -11,8 +11,8 @@ Good Pixel is a free, all-ages pixel color-by-number game. It has no accounts, a
 
 ## 2. Network use
 - Good Pixel works fully offline.
-- **Official downloads** (optional, on by default when a publisher is configured) use HTTPS to query public Arweave gateways for new official puzzles and notices. Like any website request, the gateway operator can see ordinary connection metadata such as your IP address. No account, device identifier, library contents or personal data is sent. Each item is verified on your device using Arweave's native transaction signature and data root before it appears.
-- In the current release no official publisher address is configured, so the app makes **no** network requests for content. The Downloads page says this.
+- **Official downloads** (optional, on by default) use HTTPS to read the public GitHub repository that hosts official Good Pixel puzzles (`api.github.com` and `raw.githubusercontent.com`). Like any website request, GitHub can see ordinary connection metadata such as your IP address; see GitHub's privacy statement. No account, token, device identifier, library contents or personal data is sent. Each puzzle is checked on your device against the repository's file hash and validated before it appears.
+- You can turn automatic checks off in Settings → Downloads & Content; then the app contacts GitHub only when you tap "Check for New Puzzles Now" or restore a backup.
 - By default, puzzle payloads download only on Wi-Fi; over cellular, only small metadata checks are made unless you allow cellular downloads in Settings.
 
 ## 3. Permissions

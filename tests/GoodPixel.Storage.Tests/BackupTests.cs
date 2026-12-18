@@ -3,6 +3,7 @@ using GoodPixel.Formats;
 using GoodPixel.Formats.Backup;
 using GoodPixel.Formats.Packages;
 using GoodPixel.Storage.Backup;
+using GoodPixel.Storage.Content;
 using GoodPixel.Storage.Library;
 using GoodPixel.Storage.Settings;
 
@@ -10,7 +11,8 @@ namespace GoodPixel.Storage.Tests;
 
 public sealed class BackupTests : IDisposable
 {
-    private static readonly string Tx = new('c', 43);
+    private const string SourcePath = "puzzles/animals/medium--92b995b1-0000-0000-0000-000000000000.goodpixel";
+    private static readonly string Blob = new('c', 40);
     private readonly TempRoot _a = new();
     private readonly TempRoot _b = new();
     private readonly ManualClock _clock = new();
@@ -153,28 +155,33 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
-    public async Task OfficialDownloadsRequireVerifiedProvenance()
+    public async Task OfficialDownloadsRestoreOnlyWhenListedInTheContentRepository()
     {
         var medium = Fixtures.Package("medium");
         var (a, aSettings) = await DeviceAsync(_a);
         using var _ = a;
-        await a.AddDownloadedAsync(medium, Tx, "{\"proof\":true}"u8.ToArray(), Ct);
+        await a.AddDownloadedAsync(medium, SourcePath, Blob, Ct);
         using var backup = await ExportAsync(a, aSettings);
+        Assert.DoesNotContain(BackupReader.Open(backup).Manifest.Files, f => !f.Path.StartsWith("puzzles/", StringComparison.Ordinal) && f.Path != BackupPaths.Settings);
+        backup.Position = 0;
 
         var (b, bSettings) = await DeviceAsync(_b);
         using var __ = b;
-        var unverified = await new BackupService(b, bSettings, "1.0.0").PreviewAsync(backup, Ct);
-        var item = unverified.Items.Single(i => i.PuzzleId == Fixtures.Medium);
-        Assert.Equal(RestoreSkipReason.UnverifiedOfficial, item.Reason);
+        var service = new BackupService(b, bSettings, "1.0.0", new OfficialCatalogVerifier(b));
+        var unverified = await service.PreviewAsync(backup, Ct);
+        Assert.Equal(RestoreSkipReason.UnverifiedOfficial, unverified.Items.Single(i => i.PuzzleId == Fixtures.Medium).Reason);
 
+        // A different blob being known is not enough.
+        await b.UpdateOfficialAsync(s => s with { KnownBlobs = new HashSet<string>(StringComparer.Ordinal) { new string('0', 40) } }, Ct);
         backup.Position = 0;
-        var verifier = new FakeVerifier(true);
-        var service = new BackupService(b, bSettings, "1.0.0", verifier);
+        Assert.Equal(RestoreSkipReason.UnverifiedOfficial, (await service.PreviewAsync(backup, Ct)).Items.Single(i => i.PuzzleId == Fixtures.Medium).Reason);
+
+        await b.UpdateOfficialAsync(s => s with { KnownBlobs = new HashSet<string>(StringComparer.Ordinal) { GoodPixel.Content.GitBlob.Sha1(medium.Bytes.Span) } }, Ct);
+        backup.Position = 0;
         var summary = await service.ApplyAsync(await service.PreviewAsync(backup, Ct), false, Ct);
         Assert.Equal(1, summary.Added);
         Assert.Contains(b.DiscoverItems(), i => i.PuzzleId == Fixtures.Medium);
-        Assert.Equal(Tx, b.Official.Records[Fixtures.Medium].TransactionId);
-        Assert.True(File.Exists(_b.Paths.ProvenanceFile(Tx)));
+        Assert.Equal(PuzzleStorageSource.Downloaded, b.Find(Fixtures.Medium)!.Source);
     }
 
     [Fact]
@@ -183,7 +190,7 @@ public sealed class BackupTests : IDisposable
         var medium = Fixtures.Package("medium");
         var (a, aSettings) = await DeviceAsync(_a);
         using var _ = a;
-        await a.AddDownloadedAsync(medium, Tx, "{}"u8.ToArray(), Ct);
+        await a.AddDownloadedAsync(medium, SourcePath, Blob, Ct);
         using var backup = await ExportAsync(a, aSettings);
 
         var (b, bSettings) = await DeviceAsync(_b);
@@ -246,6 +253,6 @@ public sealed class BackupTests : IDisposable
 
     private sealed class FakeVerifier(bool result) : IProvenanceVerifier
     {
-        public bool Verify(PuzzlePackage package, string transactionId, byte[] provenance) => result;
+        public bool Verify(PuzzlePackage package) => result;
     }
 }

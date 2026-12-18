@@ -144,7 +144,6 @@ public sealed class StoragePaths
 
     public string OfficialStateFile => Path.Combine(Root, "official.json");
 
-    public string Provenance => Path.Combine(Root, "content", "provenance");
 
     public static string Id(Guid id) => id.ToString("D");
 
@@ -157,11 +156,9 @@ public sealed class StoragePaths
 
     public string ProgressDir(Guid id) => Path.Combine(Progress, Id(id));
 
-    public string ProvenanceFile(string txId) => Path.Combine(Provenance, txId + ".json");
-
     public void EnsureCreated()
     {
-        foreach (var d in new[] { Root, Downloaded, Personal, Progress, Temp, Provenance })
+        foreach (var d in new[] { Root, Downloaded, Personal, Progress, Temp })
         {
             Directory.CreateDirectory(d);
         }

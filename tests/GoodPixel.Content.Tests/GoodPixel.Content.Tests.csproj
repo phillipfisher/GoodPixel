@@ -16,6 +16,5 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\assets\puzzles\*.goodpixel" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="Fixtures\*.json;Fixtures\*.data;Fixtures\*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

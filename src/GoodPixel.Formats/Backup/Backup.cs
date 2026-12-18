@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using GoodPixel.Formats.Json;
@@ -26,8 +26,6 @@ public sealed record BackupPuzzle
 
     public bool HasProgress { get; init; }
 
-    /// <summary>Arweave transaction ID for downloaded content (verification material in provenance/).</summary>
-    public string? TransactionId { get; init; }
 }
 
 public sealed record BackupFileEntry(string Path, long Size, string Sha256);
@@ -62,10 +60,10 @@ public static partial class BackupPaths
 
     public static string ProgressColored(Guid id) => $"progress/{StrictJson.FormatUuid(id)}/colored.png";
 
-    public static string Provenance(string txId) => $"provenance/{txId}.json";
-
-    public static string ContentEvent(string txId) => $"content-events/{txId}.json";
-
+    /// <summary>
+    /// True for paths a backup may contain. <c>provenance/</c> and <c>content-events/</c> files written by early
+    /// pre-release builds are still accepted when reading, and ignored.
+    /// </summary>
     public static bool IsAllowed(string path) => path == Settings || AllowedPattern().IsMatch(path);
 
     [GeneratedRegex(@"^(puzzles/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.goodpixel|progress/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(state\.json|colored\.png)|(provenance|content-events)/[A-Za-z0-9_-]{43}\.json)$", RegexOptions.CultureInvariant)]
@@ -140,10 +138,6 @@ public static class BackupManifestCodec
                 w.WriteString("source", p.Source.ToString().ToLowerInvariant());
                 w.WriteBoolean("hasPackage", p.HasPackage);
                 w.WriteBoolean("hasProgress", p.HasProgress);
-                if (p.TransactionId is not null)
-                {
-                    w.WriteString("transactionId", p.TransactionId);
-                }
 
                 w.WriteEndObject();
             }
@@ -205,12 +199,7 @@ public static class BackupManifestCodec
                 "personal" => BackupSource.Personal,
                 _ => throw Invalid("Unknown puzzle source."),
             };
-            var tx = p.OptionalString("transactionId");
-            if (tx is not null && !Regex.IsMatch(tx, "^[A-Za-z0-9_-]{43}$", RegexOptions.CultureInvariant))
-            {
-                throw Invalid("Invalid transaction ID.");
-            }
-
+            // Legacy optional "transactionId" from pre-release builds is ignored.
             puzzles.Add(new BackupPuzzle
             {
                 PuzzleId = id,
@@ -218,7 +207,6 @@ public static class BackupManifestCodec
                 Source = source,
                 HasPackage = p.RequiredBool("hasPackage"),
                 HasProgress = p.RequiredBool("hasProgress"),
-                TransactionId = tx,
             });
         }
 

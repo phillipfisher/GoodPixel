@@ -9,7 +9,7 @@ public enum SyncStatus
     /// <summary>The check ran but discovery was partial or some candidates failed; retry later.</summary>
     CompletedWithErrors,
 
-    /// <summary>No publisher address configured; no network I/O was performed.</summary>
+    /// <summary>No content repository configured; no network I/O was performed.</summary>
     NotConfigured,
 
     /// <summary>Device offline; no network I/O was performed.</summary>
@@ -24,15 +24,15 @@ public enum SyncStatus
     /// <summary>Another check is running.</summary>
     AlreadyRunning,
 
-    /// <summary>No gateway could be reached or returned usable data.</summary>
-    GatewaysUnavailable,
+    /// <summary>The content repository could not be reached (offline network, GitHub outage or rate limit).</summary>
+    SourceUnavailable,
 }
 
-/// <summary>A per-transaction failure or deferral reason.</summary>
-/// <param name="TransactionId">Transaction concerned, when known.</param>
+/// <summary>A per-file failure or deferral reason.</summary>
+/// <param name="Path">Repository path concerned, when known.</param>
 /// <param name="PuzzleId">Puzzle concerned, when known.</param>
 /// <param name="Reason">Machine-readable reason.</param>
-public sealed record SyncFailure(string? TransactionId, Guid? PuzzleId, ContentFailureReason Reason);
+public sealed record SyncFailure(string? Path, Guid? PuzzleId, ContentFailureReason Reason);
 
 /// <summary>Summary of a content check.</summary>
 public sealed class SyncReport
@@ -45,10 +45,10 @@ public sealed class SyncReport
     /// <summary>True when payload downloads were withheld because the device is on cellular (manual metadata-only check).</summary>
     public bool MetadataOnly { get; internal set; }
 
-    /// <summary>Verified, confirmed official puzzles not yet stored locally (downloaded or not).</summary>
+    /// <summary>Official puzzle files not yet stored locally (downloaded or not).</summary>
     public int NewPuzzles { get; internal set; }
 
-    /// <summary>Packages downloaded, verified and stored.</summary>
+    /// <summary>Packages downloaded, validated and stored.</summary>
     public int Downloaded { get; internal set; }
 
     /// <summary>Puzzles waiting for Wi-Fi.</summary>
@@ -57,8 +57,6 @@ public sealed class SyncReport
     /// <summary>Puzzles not downloaded because the quota or disk space would be exceeded.</summary>
     public int DeferredForQuota { get; internal set; }
 
-    /// <summary>Candidates waiting for more confirmations.</summary>
-    public int PendingConfirmation { get; internal set; }
 
     /// <summary>Puzzle candidates skipped because they are retired or revoked.</summary>
     public int SkippedWithdrawn { get; internal set; }
@@ -66,10 +64,10 @@ public sealed class SyncReport
     /// <summary>Candidates already present locally with identical bytes.</summary>
     public int AlreadyPresent { get; internal set; }
 
-    /// <summary>Notices accepted as new state.</summary>
+    /// <summary>Withdrawal entries accepted as new state.</summary>
     public int NoticesApplied { get; internal set; }
 
-    /// <summary>Notices ignored as stale, duplicate or conflict-lost.</summary>
+    /// <summary>Withdrawal entries ignored as stale, duplicate or conflict-lost.</summary>
     public int NoticesIgnored { get; internal set; }
 
     /// <summary>Puzzles newly retired.</summary>
@@ -81,12 +79,12 @@ public sealed class SyncReport
     /// <summary>Puzzles reinstated.</summary>
     public int Reinstated { get; internal set; }
 
-    /// <summary>Failures and their reasons (deferrals for confirmations are included with <see cref="ContentFailureReason.InsufficientConfirmations"/>).</summary>
+    /// <summary>Failures and their reasons.</summary>
     public IReadOnlyList<SyncFailure> Failures => _failures;
 
     private readonly List<SyncFailure> _failures = [];
 
-    internal void Fail(string? transactionId, Guid? puzzleId, ContentFailureReason reason) => _failures.Add(new(transactionId, puzzleId, reason));
+    internal void Fail(string? path, Guid? puzzleId, ContentFailureReason reason) => _failures.Add(new(path, puzzleId, reason));
 }
 
 /// <summary>Bounded exponential backoff with jitter for scheduling retries after failed checks.</summary>

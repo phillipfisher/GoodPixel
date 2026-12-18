@@ -1,8 +1,8 @@
-using GoodPixel.Content.Protocol;
+using GoodPixel.Formats.Content;
 
 namespace GoodPixel.Content.Sync;
 
-/// <summary>What happened to a verified notice during reconciliation.</summary>
+/// <summary>What happened to a withdrawal entry during reconciliation.</summary>
 public enum NoticeOutcome
 {
     /// <summary>Accepted as the new state for its puzzle.</summary>
@@ -11,14 +11,12 @@ public enum NoticeOutcome
     /// <summary>Sequence lower than the accepted one (replay/regression).</summary>
     Stale,
 
-    /// <summary>Same transaction or an equivalent action at the accepted sequence.</summary>
+    /// <summary>An equivalent action at the accepted sequence.</summary>
     Duplicate,
 
     /// <summary>Conflicting notice at the same sequence lost to a more restrictive one (revoke &gt; retire &gt; reinstate).</summary>
     ConflictLost,
 
-    /// <summary>The notice's optional target hash/transaction differs from the local package (non-revoke notices only).</summary>
-    TargetMismatch,
 }
 
 /// <summary>Local effect to perform.</summary>
@@ -82,12 +80,11 @@ public static class NoticeReconciler
         ArgumentNullException.ThrowIfNull(notices);
 
         var byPuzzle = notices
-            .GroupBy(n => n.Notice.PuzzleId)
+            .GroupBy(n => n.Entry.PuzzleId)
             .ToDictionary(g => g.Key, g => g
-                .OrderBy(n => n.Notice.Sequence)
-                .ThenByDescending(n => Severity(n.Notice.Action))
-                .ThenBy(n => n.BlockHeight)
-                .ThenBy(n => n.TransactionId, StringComparer.Ordinal)
+                .OrderBy(n => n.Entry.Sequence)
+                .ThenByDescending(n => Severity(n.Entry.Action))
+                .ThenBy(n => n.Revision, StringComparer.Ordinal)
                 .ToList());
 
         var final = new Dictionary<Guid, PuzzleNoticeState>(currentStates);
@@ -104,11 +101,11 @@ public static class NoticeReconciler
 
             foreach (var n in byPuzzle.GetValueOrDefault(puzzleId) ?? [])
             {
-                var outcome = Decide(state, n, local);
+                var outcome = Decide(state, n);
                 decisions.Add(new NoticeDecision(n, outcome));
                 if (outcome == NoticeOutcome.Applied)
                 {
-                    state = new PuzzleNoticeState(puzzleId, n.Notice.Sequence, n.Notice.Action, n.TransactionId, n.BlockHeight);
+                    state = new PuzzleNoticeState(puzzleId, n.Entry.Sequence, n.Entry.Action, n.Revision);
                     evidence = n;
                 }
             }
@@ -145,24 +142,16 @@ public static class NoticeReconciler
     }
 
     /// <summary>Restrictiveness used to break equal-sequence conflicts.</summary>
-    public static int Severity(NoticeAction action) => action switch
+    public static int Severity(WithdrawalAction action) => action switch
     {
-        NoticeAction.Revoke => 3,
-        NoticeAction.Retire => 2,
+        WithdrawalAction.Revoke => 3,
+        WithdrawalAction.Retire => 2,
         _ => 1,
     };
 
-    private static NoticeOutcome Decide(PuzzleNoticeState? state, VerifiedNotice candidate, LocalPuzzleInfo? local)
+    private static NoticeOutcome Decide(PuzzleNoticeState? state, VerifiedNotice candidate)
     {
-        var n = candidate.Notice;
-        if (n.Action != NoticeAction.Revoke && local is { Source: not LocalPuzzleSource.Personal, HasPackage: true }
-            && ((n.PackageSha256 is not null && local.Sha256 is not null && !string.Equals(n.PackageSha256, local.Sha256, StringComparison.Ordinal))
-                || (n.PackageTransactionId is not null && local.TransactionId is not null
-                    && !string.Equals(n.PackageTransactionId, local.TransactionId, StringComparison.Ordinal))))
-        {
-            return NoticeOutcome.TargetMismatch;
-        }
-
+        var n = candidate.Entry;
         if (state is null || n.Sequence > state.Sequence)
         {
             return NoticeOutcome.Applied;
@@ -171,11 +160,6 @@ public static class NoticeReconciler
         if (n.Sequence < state.Sequence)
         {
             return NoticeOutcome.Stale;
-        }
-
-        if (string.Equals(candidate.TransactionId, state.TransactionId, StringComparison.Ordinal))
-        {
-            return NoticeOutcome.Duplicate;
         }
 
         var cmp = Severity(n.Action).CompareTo(Severity(state.Action));

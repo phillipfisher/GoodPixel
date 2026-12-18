@@ -1,422 +1,415 @@
 using System.Net;
-using GoodPixel.Content.Protocol;
+using System.Text;
 using GoodPixel.Content.Sync;
+using GoodPixel.Formats.Content;
 
 namespace GoodPixel.Content.Tests;
 
-public sealed class ContentSyncServiceTests : IDisposable
+public sealed class ContentSyncServiceTests
 {
-    private static readonly Uri Gw1 = new("https://gw1.test/");
-    private static readonly Uri Gw2 = new("https://gw2.test/");
-
-    private readonly FakeGateway _gateway = new();
+    private readonly FakeGitHub _github = new();
     private readonly FakeStore _store = new();
     private readonly FakePolicy _policy = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private ContentSyncService Service(PublisherConfig? config = null) =>
-        new(config ?? new PublisherConfig(TestWallet.Primary.Address, [Gw1, Gw2]), _store, _policy, new HttpClient(_gateway));
+    private static Guid Id(string name) => Fixtures.Package(name).PuzzleId;
 
-    private static BuiltTx Puzzle(string file, Guid id, TestWallet? wallet = null, bool shaTag = false)
+    private ContentSyncService Service(ContentRepositoryConfig? config = null)
     {
-        var bytes = Fixtures.Bytes(file);
-        return TxBuilder.Build(bytes, TxBuilder.PuzzleTags(id, shaTag ? ContentVerifier.Sha256Hex(bytes) : null), wallet);
+        var http = new HttpClient(_github);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("GoodPixel.Tests/1.0");
+        return new ContentSyncService(config ?? FakeGitHub.Config, _store, _policy, http);
     }
 
-    public void Dispose() => _gateway.Dispose();
+    private Task<SyncReport> SyncAsync(SyncTrigger trigger = SyncTrigger.Automatic) => Service().SyncAsync(trigger, Ct);
 
     [Fact]
-    public async Task NotConfiguredMakesNoRequests()
+    public async Task DownloadsValidatesAndStoresEveryPuzzleThenUsesFastPath()
     {
-        var report = await Service(PublisherConfig.Disabled).SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(SyncStatus.NotConfigured, report.Status);
-        Assert.Empty(_gateway.Requests);
-        Assert.Empty(_store.Checks);
-        Assert.False(Service(OfficialPublisher.Config).IsConfigured);
-    }
+        _github.Add("beginner");
+        _github.Add("easy", "ocean");
+        _github.Withdraw();
+        _github.Files["README.md"] = "# hi"u8.ToArray();
 
-    [Theory]
-    [InlineData(false, false, true, SyncTrigger.Manual, SyncStatus.Offline)]
-    [InlineData(true, false, false, SyncTrigger.Automatic, SyncStatus.AutomaticChecksDisabled)]
-    [InlineData(true, true, true, SyncTrigger.Automatic, SyncStatus.WifiRequired)]
-    public async Task PolicyGatesMakeNoRequests(bool online, bool cellular, bool autoEnabled, SyncTrigger trigger, SyncStatus expected)
-    {
-        _policy.IsOnline = online;
-        _policy.IsCellular = cellular;
-        _policy.AutomaticDownloadsEnabled = autoEnabled;
-        var report = await Service().SyncAsync(trigger, Ct);
-        Assert.Equal(expected, report.Status);
-        Assert.Empty(_gateway.Requests);
-    }
+        var report = await SyncAsync();
 
-    [Fact]
-    public async Task DownloadsVerifiedPuzzlesAndIsIdempotent()
-    {
-        _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        _gateway.Publish(Puzzle("easy.goodpixel", Fixtures.EasyId, shaTag: true));
-        var service = Service();
-
-        var report = await service.SyncAsync(SyncTrigger.Automatic, Ct);
         Assert.Equal(SyncStatus.Completed, report.Status);
         Assert.Equal(2, report.Downloaded);
         Assert.Equal(2, report.NewPuzzles);
         Assert.Empty(report.Failures);
-        Assert.Equal(new HashSet<Guid> { Fixtures.BeginnerId, Fixtures.EasyId }, _store.Saved.Select(s => s.Package.PuzzleId).ToHashSet());
-        Assert.All(_store.Saved, s => Assert.Equal(900, s.BlockHeight));
-        Assert.Equal((_store.Checks[0].Item1, true), _store.Checks[0]);
+        var saved = _store.Saved[Id("easy")];
+        Assert.Equal(Fixtures.PathFor("easy", "ocean"), saved.SourcePath);
+        Assert.Equal(_github.Head, saved.Revision);
+        Assert.Equal(GitBlob.Sha1(Fixtures.Bytes("easy")), saved.BlobSha);
+        Assert.Equal(_github.Head, _store.Revision);
+        Assert.Equal(2, _store.Known.Count);
+        Assert.True(_store.Checks.Single().Ok);
+        Assert.DoesNotContain(_github.Requests, u => u.AbsolutePath.EndsWith("README.md", StringComparison.Ordinal));
 
-        _gateway.Requests.Clear();
-        var again = await service.SyncAsync(SyncTrigger.Manual, Ct);
+        _github.Requests.Clear();
+        var again = await SyncAsync();
         Assert.Equal(SyncStatus.Completed, again.Status);
         Assert.Equal(0, again.Downloaded);
+        Assert.Single(_github.Requests);
+        Assert.True(_store.Checks[^1].Ok);
+    }
+
+    [Fact]
+    public async Task NewCommitOnlyDownloadsNewFiles()
+    {
+        _github.Add("beginner");
+        await SyncAsync();
+        _github.Add("medium");
+        _github.Requests.Clear();
+
+        var report = await SyncAsync();
+
+        Assert.Equal(1, report.Downloaded);
+        Assert.Equal(1, _github.RawRequests);
         Assert.Equal(2, _store.Saved.Count);
-        Assert.All(_gateway.Requests, r => Assert.EndsWith("/graphql", r, StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task ManualCheckDownloadsEvenWhenAutomaticDisabled()
+    public async Task MissingWithdrawnFileIsTreatedAsEmpty()
     {
-        _policy.AutomaticDownloadsEnabled = false;
-        _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        Assert.Equal(1, (await Service().SyncAsync(SyncTrigger.Manual, Ct)).Downloaded);
-    }
-
-    [Fact]
-    public async Task WrongOwnerIsRejectedEvenIfGatewayReturnsIt()
-    {
-        var built = _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId, TestWallet.Other)).Built;
-        var lyingGateway = new HttpClient(new OwnerSpoofingHandler(_gateway, TestWallet.Primary.Address));
-        var report = await new ContentSyncService(new PublisherConfig(TestWallet.Primary.Address, [Gw1, Gw2]), _store, _policy, lyingGateway)
-            .SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Empty(_store.Saved);
-        Assert.Contains(report.Failures, f => f.TransactionId == built.Tx.Id && f.Reason == ContentFailureReason.OwnerNotWhitelisted);
-        Assert.DoesNotContain(built.Tx.Id, _store.Handled);
-    }
-
-    [Fact]
-    public async Task TamperedDataIsRejectedAndRetriedOnNextGateway()
-    {
-        var good = _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        var tampered = (byte[])good.Built.Data.Clone();
-        tampered[100] ^= 0xFF;
-        _gateway.Override = (host, path) => host == "gw1.test" && path.StartsWith("/raw/", StringComparison.Ordinal)
-            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(tampered) }
-            : null;
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(1, report.Downloaded);
-        Assert.Equal(good.Built.Data, _store.Saved[0].Package.Bytes.ToArray());
-        Assert.Contains("gw2.test/raw/" + good.Built.Tx.Id, _gateway.Requests);
-    }
-
-    [Fact]
-    public async Task TamperedDataOnAllGatewaysFailsWithoutMarkingHandled()
-    {
-        var good = _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        var tampered = (byte[])good.Built.Data.Clone();
-        tampered[^5] ^= 1;
-        _gateway.Override = (_, path) => path.StartsWith("/raw/", StringComparison.Ordinal)
-            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(tampered) }
-            : null;
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(SyncStatus.CompletedWithErrors, report.Status);
-        Assert.Empty(_store.Saved);
-        Assert.Contains(report.Failures, f => f.Reason == ContentFailureReason.DataRootMismatch);
-        Assert.DoesNotContain(good.Built.Tx.Id, _store.Handled);
-    }
-
-    [Fact]
-    public async Task OversizedDataResponseIsRejected()
-    {
-        var good = _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        _gateway.Override = (_, path) => path.StartsWith("/raw/", StringComparison.Ordinal)
-            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([.. good.Built.Data, 0]) }
-            : null;
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Empty(_store.Saved);
-        Assert.Contains(report.Failures, f => f.Reason == ContentFailureReason.DataSizeMismatch);
-    }
-
-    [Fact]
-    public async Task SignedSizeAboveLimitIsRejectedWithoutDownload()
-    {
-        var huge = TxBuilder.Build([1, 2, 3], TxBuilder.PuzzleTags(Fixtures.BeginnerId), signedDataRoot: new byte[32], signedSize: 64L * 1024 * 1024);
-        _gateway.Publish(huge);
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Contains(report.Failures, f => f.Reason == ContentFailureReason.TooLarge);
-        Assert.DoesNotContain(_gateway.Requests, r => r.Contains("/raw/", StringComparison.Ordinal));
-        Assert.Contains(huge.Tx.Id, _store.Handled);
-    }
-
-    [Fact]
-    public async Task OversizedGraphQlResponseIsRejected()
-    {
-        _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        var config = new PublisherConfig(TestWallet.Primary.Address, [Gw1, Gw2]) { MaxGraphQlResponseBytes = 100 };
-        var report = await Service(config).SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(SyncStatus.GatewaysUnavailable, report.Status);
-        Assert.Empty(_store.Saved);
-        Assert.Equal((_store.Checks[0].Item1, false), _store.Checks[0]);
-    }
-
-    [Fact]
-    public async Task FallsBackToSecondGatewayAfter500()
-    {
-        _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        _gateway.FailingHosts.Add("gw1.test");
-        var config = new PublisherConfig(TestWallet.Primary.Address, [Gw1, Gw2]) { MinimumGatewayAgreement = 1 };
-        var report = await Service(config).SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(1, report.Downloaded);
-        Assert.Contains("gw1.test/graphql", _gateway.Requests);
-    }
-
-    [Fact]
-    public async Task SingleResponsiveGatewayCannotConfirmWhenTwoAreRequired()
-    {
-        _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        _gateway.Override = (host, path) => host == "gw1.test" && path.EndsWith("/status", StringComparison.Ordinal)
-            ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
-            : null;
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Empty(_store.Saved);
-        Assert.Contains(report.Failures, f => f.Reason == ContentFailureReason.ConfirmationUnavailable);
-    }
-
-    [Fact]
-    public async Task GatewaysDisagreeingOnBlockCannotConfirm()
-    {
-        var p = _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        _gateway.Override = (host, path) => host == "gw2.test" && path.EndsWith("/status", StringComparison.Ordinal)
-            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{{\"block_height\":901,\"block_indep_hash\":\"{Base64Url.Encode(new byte[48])}\"}}") }
-            : null;
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Empty(_store.Saved);
-        Assert.Contains(report.Failures, f => f.TransactionId == p.Built.Tx.Id && f.Reason == ContentFailureReason.ConfirmationUnavailable);
-    }
-
-    [Theory]
-    [InlineData(995L)]
-    [InlineData(null)]
-    public async Task InsufficientConfirmationsAreDeferred(long? height)
-    {
-        var p = _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId), height);
-        var service = Service();
-        var report = await service.SyncAsync(SyncTrigger.Manual, Ct);
+        _github.Add("beginner");
+        var report = await SyncAsync();
         Assert.Equal(SyncStatus.Completed, report.Status);
-        Assert.Equal(1, report.PendingConfirmation);
-        Assert.Empty(_store.Saved);
-        Assert.DoesNotContain(p.Built.Tx.Id, _store.Handled);
-
-        p.Height = 991; // exactly 10 confirmations at tip 1000
-        Assert.Equal(1, (await service.SyncAsync(SyncTrigger.Manual, Ct)).Downloaded);
+        Assert.Equal(1, report.Downloaded);
     }
 
     [Fact]
-    public async Task CellularManualCheckIsMetadataOnly()
+    public async Task InvalidWithdrawnFileAbortsBeforeAnyChange()
     {
-        _policy.IsCellular = true;
-        var puzzle = _gateway.Publish(Puzzle("easy.goodpixel", Fixtures.EasyId));
-        _store.Locals[Fixtures.BeginnerId] = new(Fixtures.BeginnerId, LocalPuzzleSource.Official, true, true, "x", "t");
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "revoke", 1));
+        _github.Add("beginner");
+        _github.Files[WithdrawalDocument.FileName] = "{\"version\":\"1.0\",\"entries\":[{\"sequence\":2,\"puzzleId\":\"x\"}]}"u8.ToArray();
 
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.True(report.MetadataOnly);
-        Assert.Equal(1, report.NewPuzzles);
-        Assert.Equal(1, report.DeferredForWifi);
+        var report = await SyncAsync();
+
+        Assert.Equal(SyncStatus.CompletedWithErrors, report.Status);
+        Assert.Equal(ContentFailureReason.InvalidWithdrawalList, Assert.Single(report.Failures).Reason);
+        Assert.Empty(_store.Saved);
+        Assert.Null(_store.Revision);
+        Assert.False(_store.Checks.Single().Ok);
+    }
+
+    [Fact]
+    public async Task WithdrawnPuzzlesAreNeverDownloaded()
+    {
+        _github.Add("beginner");
+        _github.Add("easy");
+        _github.Withdraw((1, Id("beginner"), "retire"), (2, Id("easy"), "revoke"));
+
+        var report = await SyncAsync();
+
+        Assert.Equal(0, report.Downloaded);
+        Assert.Equal(2, report.SkippedWithdrawn);
+        Assert.Equal(1, report.Retired);
         Assert.Equal(1, report.Revoked);
-        Assert.Equal([Fixtures.BeginnerId], _store.Deleted);
-        Assert.DoesNotContain(_gateway.Requests, r => r.EndsWith("/raw/" + puzzle.Built.Tx.Id, StringComparison.Ordinal));
-        Assert.DoesNotContain(puzzle.Built.Tx.Id, _store.Handled);
-
-        _policy.IsCellular = false;
-        Assert.Equal(1, (await Service().SyncAsync(SyncTrigger.Manual, Ct)).Downloaded);
+        Assert.Equal(1, _github.RawRequests); // withdrawn.json only
+        Assert.Equal(SyncStatus.Completed, report.Status);
     }
 
     [Fact]
-    public async Task CellularAllowedDownloads()
+    public async Task RevokeDeletesLocalCopyAndReinstateDownloadsAgain()
     {
-        _policy.IsCellular = true;
-        _policy.CellularDownloadsAllowed = true;
-        _gateway.Publish(Puzzle("easy.goodpixel", Fixtures.EasyId));
-        Assert.Equal(1, (await Service().SyncAsync(SyncTrigger.Automatic, Ct)).Downloaded);
+        _github.Add("beginner");
+        await SyncAsync();
+        Assert.True(_store.Saved.ContainsKey(Id("beginner")));
+
+        _github.Withdraw((1, Id("beginner"), "revoke"));
+        var revoked = await SyncAsync();
+        Assert.Equal(1, revoked.Revoked);
+        Assert.Contains(Id("beginner"), _store.Deleted);
+        Assert.False(_store.Saved.ContainsKey(Id("beginner")));
+        Assert.Equal(PuzzleAvailability.Revoked, _store.States[Id("beginner")].Availability);
+
+        _github.Withdraw((1, Id("beginner"), "revoke"), (2, Id("beginner"), "reinstate"));
+        var reinstated = await SyncAsync();
+        Assert.Equal(1, reinstated.Reinstated);
+        Assert.Equal(1, reinstated.Downloaded);
+        Assert.True(_store.Saved.ContainsKey(Id("beginner")));
     }
 
     [Fact]
-    public async Task QuotaShortfallDefersDownload()
+    public async Task RetireKeepsLocalCopyAndStaleStateNeverRegresses()
     {
-        _store.SpaceRemaining = 10;
-        _gateway.Publish(Puzzle("easy.goodpixel", Fixtures.EasyId));
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(1, report.DeferredForQuota);
-        Assert.Empty(_store.Saved);
-    }
+        _github.Add("beginner");
+        await SyncAsync();
+        _store.States[Id("beginner")] = new PuzzleNoticeState(Id("beginner"), 5, WithdrawalAction.Retire, "old");
 
-    [Fact]
-    public async Task RevokeDeletesPackageAndProgressAndBlocksRedownload()
-    {
-        _store.Locals[Fixtures.BeginnerId] = new(Fixtures.BeginnerId, LocalPuzzleSource.Official, true, true, "x", "t");
-        _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "revoke", 1));
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(1, report.Revoked);
-        Assert.Equal(1, report.SkippedWithdrawn);
-        Assert.Equal([Fixtures.BeginnerId], _store.Deleted);
-        Assert.Empty(_store.Saved);
-        Assert.Equal(NoticeAction.Revoke, _store.States[Fixtures.BeginnerId].Action);
-    }
+        // History rewritten to a lower sequence: ignored.
+        _github.Withdraw((3, Id("beginner"), "reinstate"));
+        var report = await SyncAsync();
 
-    [Fact]
-    public async Task RetireKeepsPackageAndReinstateAllowsDownload()
-    {
-        _store.Locals[Fixtures.BeginnerId] = new(Fixtures.BeginnerId, LocalPuzzleSource.Official, true, true, "x", "t");
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "retire", 1));
-        _gateway.Publish(Puzzle("easy.goodpixel", Fixtures.EasyId));
-        _gateway.Publish(TxBuilder.Notice(Fixtures.EasyId, "retire", 4));
-        var service = Service();
-
-        var report = await service.SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(2, report.Retired);
+        Assert.Equal(1, report.NoticesIgnored);
+        Assert.Equal(0, report.Reinstated);
+        Assert.Equal(5, _store.States[Id("beginner")].Sequence);
         Assert.Empty(_store.Deleted);
-        Assert.Empty(_store.Saved);
-        Assert.Equal(1, report.SkippedWithdrawn);
-
-        _gateway.Publish(TxBuilder.Notice(Fixtures.EasyId, "reinstate", 5));
-        var second = await service.SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(1, second.Reinstated);
-        Assert.Equal(1, second.Downloaded);
-        Assert.Equal(Fixtures.EasyId, _store.Saved[0].Package.PuzzleId);
+        Assert.True(_store.Saved.ContainsKey(Id("beginner")));
     }
 
     [Fact]
-    public async Task StaleDuplicateAndGappedSequences()
+    public async Task DeletingAFileFromTheRepositoryIsNotAWithdrawal()
     {
-        _store.Locals[Fixtures.BeginnerId] = new(Fixtures.BeginnerId, LocalPuzzleSource.Official, true, false, "x", "t");
-        var service = Service();
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "retire", 5));
-        Assert.Equal(1, (await service.SyncAsync(SyncTrigger.Manual, Ct)).Retired);
+        _github.Add("beginner");
+        await SyncAsync();
+        _github.Files.Clear();
+        _github.Withdraw();
 
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "reinstate", 3));
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "retire", 5));
-        var second = await service.SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(2, second.NoticesIgnored);
-        Assert.Equal(0, second.NoticesApplied);
-        Assert.Equal(5, _store.States[Fixtures.BeginnerId].Sequence);
+        var report = await SyncAsync();
 
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "reinstate", 40));
-        var third = await service.SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(1, third.Reinstated);
-        Assert.Equal(40, _store.States[Fixtures.BeginnerId].Sequence);
+        Assert.Equal(SyncStatus.Completed, report.Status);
+        Assert.Empty(_store.Deleted);
+        Assert.True(_store.Saved.ContainsKey(Id("beginner")));
+        Assert.Equal(0, report.Revoked + report.Retired);
     }
 
     [Fact]
-    public async Task EqualSequenceConflictRevokeWins()
+    public async Task PersonalPuzzleIsNeverRevoked()
     {
-        _store.Locals[Fixtures.BeginnerId] = new(Fixtures.BeginnerId, LocalPuzzleSource.Official, true, true, "x", "t");
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "reinstate", 2));
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "revoke", 2));
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "retire", 2));
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(1, report.Revoked);
-        Assert.Equal(NoticeAction.Revoke, _store.States[Fixtures.BeginnerId].Action);
-    }
+        _store.Locals[Id("beginner")] = new LocalPuzzleInfo(Id("beginner"), LocalPuzzleSource.Personal, true, true, "x", null);
+        _github.Withdraw((1, Id("beginner"), "revoke"));
 
-    [Fact]
-    public async Task PersonalPuzzleIsNeverTouched()
-    {
-        _store.Locals[Fixtures.BeginnerId] = new(Fixtures.BeginnerId, LocalPuzzleSource.Personal, true, true, "x", null);
-        _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "revoke", 1));
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
+        var report = await SyncAsync();
+
         Assert.Equal(0, report.Revoked);
         Assert.Empty(_store.Deleted);
     }
 
     [Fact]
-    public async Task SameUuidDifferentPackageIsCollision()
+    public async Task CorruptedTransferIsRejectedAndRetriedLater()
     {
-        _store.Locals[Fixtures.BeginnerId] = new(Fixtures.BeginnerId, LocalPuzzleSource.Bundled, true, false, new string('0', 64), null);
-        var signed = _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId, shaTag: true));
-        var unsignedSha = _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(2, report.Failures.Count(f => f.Reason == ContentFailureReason.PuzzleIdCollision));
-        Assert.Empty(_store.Saved);
-        Assert.Contains(signed.Built.Tx.Id, _store.Handled);
-        Assert.Contains(unsignedSha.Built.Tx.Id, _store.Handled);
-        Assert.DoesNotContain(_gateway.Requests, r => r.EndsWith("/raw/" + signed.Built.Tx.Id, StringComparison.Ordinal));
-    }
+        _github.Add("beginner");
+        var path = Fixtures.PathFor("beginner");
+        var bad = (byte[])Fixtures.Bytes("beginner").Clone();
+        bad[^5] ^= 0xFF;
+        _github.RawOverrides[path] = bad;
 
-    [Fact]
-    public async Task InvalidSignedPackageIsPermanentlyRejected()
-    {
-        var bad = TxBuilder.Build("not a zip"u8.ToArray(), TxBuilder.PuzzleTags(Fixtures.BeginnerId));
-        _gateway.Publish(bad);
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Contains(report.Failures, f => f.Reason == ContentFailureReason.InvalidPackage);
-        Assert.Contains(bad.Tx.Id, _store.Handled);
-    }
+        var report = await SyncAsync();
 
-    [Fact]
-    public async Task PaginationWalksAllPagesAndPartialFailureUsesUnion()
-    {
-        _gateway.PageSize = 1;
-        _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        _gateway.Publish(Puzzle("easy.goodpixel", Fixtures.EasyId));
-        _gateway.Publish(Puzzle("medium.goodpixel", Fixtures.MediumId));
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Equal(3, report.Downloaded);
-        Assert.Equal(SyncStatus.Completed, report.Status);
-    }
-
-    [Fact]
-    public async Task IncompleteDiscoveryReportsErrorsButKeepsPartialResults()
-    {
-        _gateway.PageSize = 1;
-        _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        _gateway.Publish(Puzzle("easy.goodpixel", Fixtures.EasyId));
-        var graphQlCalls = 0;
-        _gateway.Override = (_, path) =>
-            path == "/graphql" && Interlocked.Increment(ref graphQlCalls) % 2 == 0 ? new HttpResponseMessage(HttpStatusCode.BadGateway) : null;
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
         Assert.Equal(SyncStatus.CompletedWithErrors, report.Status);
+        Assert.Equal(ContentFailureReason.BlobHashMismatch, Assert.Single(report.Failures).Reason);
+        Assert.Empty(_store.Saved);
+        Assert.Empty(_store.Handled);
+        Assert.Null(_store.Revision);
+
+        _github.RawOverrides.Clear();
+        Assert.Equal(1, (await SyncAsync()).Downloaded);
+    }
+
+    [Fact]
+    public async Task InvalidPackageIsRejectedOnce()
+    {
+        var path = $"puzzles/animals/broken--{Guid.NewGuid():D}.goodpixel";
+        _github.Files[path] = Encoding.UTF8.GetBytes("not a zip");
+
+        var report = await SyncAsync();
+
+        Assert.Equal(ContentFailureReason.InvalidPackage, Assert.Single(report.Failures).Reason);
+        Assert.Single(_store.Handled);
+        _github.Add("beginner");
+        _github.Requests.Clear();
+        await SyncAsync();
+        Assert.Equal(1, _github.RawRequests);
+    }
+
+    [Fact]
+    public async Task FileNameUuidMustMatchPuzzleId()
+    {
+        _github.Files[$"puzzles/animals/beginner--{Guid.NewGuid():D}.goodpixel"] = Fixtures.Bytes("beginner");
+
+        var report = await SyncAsync();
+
+        Assert.Equal(ContentFailureReason.PathMismatch, Assert.Single(report.Failures).Reason);
+        Assert.Empty(_store.Saved);
+    }
+
+    [Theory]
+    [InlineData("beginner.goodpixel")]
+    [InlineData("puzzles/beginner--{0}.goodpixel")]
+    [InlineData("puzzles/Animals/beginner--{0}.goodpixel")]
+    [InlineData("puzzles/animals/beginner--{0}.goodpixel.zip")]
+    [InlineData("puzzles/animals/sub/beginner--{0}.goodpixel")]
+    [InlineData("puzzles/animals/beginner-{0}.goodpixel")]
+    [InlineData("puzzles/../animals/beginner--{0}.goodpixel")]
+    [InlineData("puzzles/animals/beginner--{0}.GOODPIXEL")]
+    public async Task FilesOutsideTheCanonicalLayoutAreIgnored(string pattern)
+    {
+        _github.Files[string.Format(System.Globalization.CultureInfo.InvariantCulture, pattern, Id("beginner").ToString("D"))] = Fixtures.Bytes("beginner");
+
+        var report = await SyncAsync();
+
+        Assert.Equal(SyncStatus.Completed, report.Status);
+        Assert.Equal(0, report.NewPuzzles);
+        Assert.Equal(0, _github.RawRequests);
+    }
+
+    [Fact]
+    public async Task SamePuzzleIdWithDifferentBytesNeverReplacesLocalCopy()
+    {
+        _store.Locals[Id("beginner")] = new LocalPuzzleInfo(Id("beginner"), LocalPuzzleSource.Official, true, true, new string('0', 64), "x");
+        _github.Add("beginner");
+
+        var report = await SyncAsync();
+
+        Assert.Equal(ContentFailureReason.PuzzleIdCollision, Assert.Single(report.Failures).Reason);
+        Assert.Empty(_store.Saved);
+        Assert.Single(_store.Handled);
+    }
+
+    [Fact]
+    public async Task IdenticalLocalCopyCountsAsAlreadyPresent()
+    {
+        _store.Locals[Id("beginner")] = new LocalPuzzleInfo(Id("beginner"), LocalPuzzleSource.Official, true, false, Fixtures.Package("beginner").Sha256, null);
+        _github.Add("beginner");
+
+        var report = await SyncAsync();
+
+        Assert.Equal(1, report.AlreadyPresent);
+        Assert.Equal(SyncStatus.Completed, report.Status);
+        Assert.Empty(_store.Saved);
+    }
+
+    [Fact]
+    public async Task OversizedFilesAreSkippedWithoutDownloading()
+    {
+        _github.Add("beginner");
+        _github.ReportedSizes[Fixtures.PathFor("beginner")] = FakeGitHub.Config.Limits.MaxPackageBytes + 1;
+
+        var report = await SyncAsync();
+
+        Assert.Equal(ContentFailureReason.TooLarge, Assert.Single(report.Failures).Reason);
+        Assert.Equal(0, _github.RawRequests);
+    }
+
+    [Fact]
+    public async Task TruncatedListingIsIncomplete()
+    {
+        _github.Add("beginner");
+        _github.Truncated = true;
+
+        var report = await SyncAsync();
+
+        Assert.Equal(SyncStatus.CompletedWithErrors, report.Status);
+        Assert.Contains(report.Failures, f => f.Reason == ContentFailureReason.TruncatedListing);
         Assert.Equal(1, report.Downloaded);
-        Assert.Equal((_store.Checks[0].Item1, false), _store.Checks[0]);
+        Assert.Null(_store.Revision);
+        Assert.False(_store.Checks.Single().Ok);
+    }
+
+    [Theory]
+    [InlineData("commit", HttpStatusCode.Forbidden, ContentFailureReason.RateLimited)]
+    [InlineData("commit", HttpStatusCode.TooManyRequests, ContentFailureReason.RateLimited)]
+    [InlineData("commit", HttpStatusCode.InternalServerError, ContentFailureReason.NetworkError)]
+    [InlineData("tree", HttpStatusCode.Forbidden, ContentFailureReason.RateLimited)]
+    [InlineData("withdrawn", HttpStatusCode.BadGateway, ContentFailureReason.NetworkError)]
+    public async Task UnreachableSourceReportsWithoutChanges(string what, HttpStatusCode status, ContentFailureReason reason)
+    {
+        _github.Add("beginner");
+        _github.Withdraw();
+        _github.Status[what] = status;
+
+        var report = await SyncAsync();
+
+        Assert.Equal(SyncStatus.SourceUnavailable, report.Status);
+        Assert.Equal(reason, Assert.Single(report.Failures).Reason);
+        Assert.Empty(_store.Saved);
+        Assert.False(_store.Checks.Single().Ok);
     }
 
     [Fact]
-    public async Task MisleadingHintTagsCannotBypassVerification()
+    public async Task ResponsesRedirectedOffHostAreRejected()
     {
-        var notice = _gateway.Publish(TxBuilder.Notice(Fixtures.BeginnerId, "revoke", 1));
-        notice.HintTags = TxBuilder.PuzzleTags(Fixtures.EasyId);
-        _store.Locals[Fixtures.EasyId] = new(Fixtures.EasyId, LocalPuzzleSource.Official, true, true, "x", "t");
-        var report = await Service().SyncAsync(SyncTrigger.Manual, Ct);
-        Assert.Empty(_store.Deleted);
+        _github.Add("beginner");
+        _github.RedirectedOffHost.Add(Fixtures.PathFor("beginner"));
+
+        var report = await SyncAsync();
+
+        Assert.Equal(SyncStatus.CompletedWithErrors, report.Status);
         Assert.Empty(_store.Saved);
-        Assert.Contains(report.Failures, f => f.Reason == ContentFailureReason.InvalidTags);
+
+        _github.RedirectedOffHost.Add("commit");
+        Assert.Equal(SyncStatus.SourceUnavailable, (await SyncAsync()).Status);
     }
 
     [Fact]
-    public async Task CancellationPropagates()
+    public async Task FailedPackageDownloadIsRetriedOnNextCheck()
     {
-        _gateway.Publish(Puzzle("beginner.goodpixel", Fixtures.BeginnerId));
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Service().SyncAsync(SyncTrigger.Manual, cts.Token));
-        Assert.Empty(_store.Saved);
+        _github.Add("beginner");
+        _github.Status[Fixtures.PathFor("beginner")] = HttpStatusCode.ServiceUnavailable;
+
+        var report = await SyncAsync();
+        Assert.Equal(SyncStatus.CompletedWithErrors, report.Status);
+        Assert.False(_store.Checks.Single().Ok);
+
+        _github.Status.Clear();
+        Assert.Equal(1, (await SyncAsync()).Downloaded);
     }
 
-    /// <summary>Rewrites GraphQL requests so the gateway returns transactions for any owner (a lying gateway).</summary>
-    private sealed class OwnerSpoofingHandler(FakeGateway inner, string claimedOwner) : DelegatingHandler(inner)
+    [Fact]
+    public async Task ManualCheckOnCellularIsMetadataOnly()
     {
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            if (request.RequestUri!.AbsolutePath == "/graphql")
-            {
-                var body = await request.Content!.ReadAsStringAsync(cancellationToken);
-                var owners = inner.Published.Select(p => p.Built.Tx.OwnerAddress).Distinct();
-                body = body.Replace(claimedOwner, string.Join("\",\"", owners), StringComparison.Ordinal);
-                request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
-            }
+        _policy.IsCellular = true;
+        _github.Add("beginner");
 
-            return await base.SendAsync(request, cancellationToken);
-        }
+        var report = await SyncAsync(SyncTrigger.Manual);
+
+        Assert.True(report.MetadataOnly);
+        Assert.Equal(1, report.NewPuzzles);
+        Assert.Equal(1, report.DeferredForWifi);
+        Assert.Equal(0, _github.RawRequests);
+        Assert.Single(_store.Known);
+        Assert.Null(_store.Revision);
+
+        _policy.IsCellular = false;
+        Assert.Equal(1, (await SyncAsync()).Downloaded);
+    }
+
+    [Fact]
+    public async Task QuotaDefersDownloads()
+    {
+        _store.SpaceLeft = 10;
+        _github.Add("beginner");
+
+        var report = await SyncAsync();
+
+        Assert.Equal(1, report.DeferredForQuota);
+        Assert.Empty(_store.Saved);
+        Assert.Null(_store.Revision);
+    }
+
+    [Fact]
+    public async Task GatesMakeNoRequests()
+    {
+        _policy.IsOnline = false;
+        Assert.Equal(SyncStatus.Offline, (await SyncAsync()).Status);
+
+        _policy.IsOnline = true;
+        _policy.AutomaticDownloadsEnabled = false;
+        Assert.Equal(SyncStatus.AutomaticChecksDisabled, (await SyncAsync()).Status);
+
+        _policy.AutomaticDownloadsEnabled = true;
+        _policy.IsCellular = true;
+        Assert.Equal(SyncStatus.WifiRequired, (await SyncAsync()).Status);
+
+        _policy.IsCellular = false;
+        var disabled = await Service(FakeGitHub.Config with { Enabled = false }).SyncAsync(SyncTrigger.Manual, Ct);
+        Assert.Equal(SyncStatus.NotConfigured, disabled.Status);
+
+        Assert.Empty(_github.Requests);
+        Assert.Empty(_store.Checks);
+    }
+
+    [Fact]
+    public void GitBlobMatchesGit()
+    {
+        // `printf 'hello\n' | git hash-object --stdin`
+        Assert.Equal("ce013625030ba8dba906f756967f9e9ca394464a", GitBlob.Sha1("hello\n"u8));
+        Assert.Equal("e69de29bb2d1d6434b8b29ae775ad8c2e48c5391", GitBlob.Sha1([]));
+        Assert.True(GitBlob.IsObjectId("ce013625030ba8dba906f756967f9e9ca394464a"));
+        Assert.False(GitBlob.IsObjectId("CE013625030ba8dba906f756967f9e9ca394464a"));
+        Assert.False(GitBlob.IsObjectId("ce01"));
     }
 }

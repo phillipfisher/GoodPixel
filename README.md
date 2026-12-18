@@ -13,7 +13,7 @@ Good Pixel is a free, family-friendly pixel color-by-number game. It is a real m
 - **docs/01-product.md** — product scope, rules, defaults, difficulty, feedback.
 - **docs/02-ux.md** — screens, routes, visual rules and design reference map.
 - **docs/03-format.md** — open immutable puzzle, progress and backup formats.
-- **docs/04-arweave.md** — original Arweave distribution design. **Superseded:** official content now moves to a GitHub content repository (see below).
+- **docs/04-content.md** — official content delivery from the public GitHub content repository: trust model, sync algorithm, withdrawals, rate limits, backups.
 - **docs/05-architecture.md** — MAUI/SkiaSharp, persistence, rendering, imports, platform integration and performance.
 - **docs/06-implementation-plan.md** — phased execution with no later approval gates, testing and definition of done.
 - **docs/07-release.md** — accessibility, privacy, quality, distribution and final report.
@@ -25,8 +25,7 @@ Good Pixel is a free, family-friendly pixel color-by-number game. It is a real m
 - **IMPLEMENTATION-STATUS.md** — what is built and verified, deviations, external blockers.
 - **docs/BUILD.md** — toolchain, tests, Android/iOS build and signing, CI, release checklist.
 - **.github/GoodPixel.Generator.Copilot.md** — brief for the GitHub-hosted content pipeline and puzzle generator.
-- **docs/generator/** — the `goodpixel` CLI (generate, validate, inspect, preview, batch, inventory, duplicates, stage, submit, check-content), agent workflow, content-repository template with CI, JSON schemas, samples, and the app hand-off from Arweave to GitHub ([APP-INTEGRATION.md](docs/generator/APP-INTEGRATION.md)).
-- **docs/arweave-implementation.md** — the app's current Arweave sync (disabled until configured; to be replaced by GitHub discovery).
+- **docs/generator/** — the `goodpixel` CLI (generate, validate, inspect, preview, batch, inventory, duplicates, stage, submit, check-content), agent workflow, content-repository template with CI, JSON schemas, samples, and the app integration design ([APP-INTEGRATION.md](docs/generator/APP-INTEGRATION.md), implemented).
 - **PRIVACY.md**, **THIRD-PARTY-NOTICES.md** — store-ready privacy policy and license notices.
 - **src/** (Core, Formats, Storage, Content, Imaging, App, Generator, Generator.Cli) and **tests/**.
 

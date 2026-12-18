@@ -1,202 +1,231 @@
-using System.Numerics;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using GoodPixel.Content.Crypto;
-using GoodPixel.Content.Transactions;
+using GoodPixel.Content.Sync;
+using GoodPixel.Formats.Content;
+using GoodPixel.Formats.Packages;
 
 namespace GoodPixel.Content.Tests;
 
-public enum SaltMode
-{
-    Salt32,
-    MaxSalt,
-    Zero,
-}
-
 internal static class Fixtures
 {
-    public static string Dir => Path.Combine(AppContext.BaseDirectory, "Fixtures");
+    public static byte[] Bytes(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", name + ".goodpixel"));
 
-    public static byte[] Bytes(string name) => File.ReadAllBytes(Path.Combine(Dir, name));
+    public static PuzzlePackage Package(string name) => PuzzlePackageReader.Read(Bytes(name));
 
-    public static string Text(string name) => File.ReadAllText(Path.Combine(Dir, name)).Trim();
-
-    public static byte[] Pattern(int n)
-    {
-        var b = new byte[n];
-        for (var i = 0; i < n; i++)
-        {
-            b[i] = (byte)(((long)i * 31 + 7) % 251);
-        }
-
-        return b;
-    }
-
-    public static readonly Guid BeginnerId = Guid.Parse("a4dce833-501e-4349-afc9-278ad32200d0");
-    public static readonly Guid EasyId = Guid.Parse("745e7de4-4267-40e8-b5d0-12e2b092103e");
-    public static readonly Guid MediumId = Guid.Parse("92b995b1-04c1-4c75-a248-2eacd3be8b2a");
+    public static string PathFor(string name, string category = "animals") =>
+        $"puzzles/{category}/{name}--{Package(name).PuzzleId:D}.goodpixel";
 }
 
-/// <summary>Test-only signer: produces genuine format-2 transactions with RSA-PSS signatures (any salt length).</summary>
-internal sealed class TestWallet
+/// <summary>In-memory GitHub: commits/{branch} (sha media type), git/trees/{sha}?recursive=1 and raw.githubusercontent.com.</summary>
+internal sealed class FakeGitHub : HttpMessageHandler
 {
-    private static readonly Lazy<TestWallet> PrimaryLazy = new(() => new TestWallet());
-    private static readonly Lazy<TestWallet> OtherLazy = new(() => new TestWallet());
+    public const string Owner = "owner";
+    public const string Repo = "content";
 
-    private readonly RSAParameters _p;
+    public Dictionary<string, byte[]> Files { get; } = new(StringComparer.Ordinal);
 
-    private TestWallet()
+    /// <summary>Raw responses served instead of the real bytes (tree still lists the real blob SHA).</summary>
+    public Dictionary<string, byte[]> RawOverrides { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Status codes forced per request kind: "commit", "tree", "withdrawn" or a file path.</summary>
+    public Dictionary<string, HttpStatusCode> Status { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Sizes reported in the tree instead of the real size.</summary>
+    public Dictionary<string, long> ReportedSizes { get; } = new(StringComparer.Ordinal);
+
+    public bool Truncated { get; set; }
+
+    /// <summary>Request kinds whose response claims to come from another host (as after a redirect).</summary>
+    public HashSet<string> RedirectedOffHost { get; } = new(StringComparer.Ordinal);
+
+    public List<Uri> Requests { get; } = [];
+
+    public int RawRequests => Requests.Count(u => u.Host == "raw.githubusercontent.com");
+
+    public static ContentRepositoryConfig Config => new() { Owner = Owner, Repository = Repo, Branch = "main" };
+
+    public string Head
     {
-        using var rsa = RSA.Create(4096);
-        _p = rsa.ExportParameters(includePrivateParameters: true);
-        Address = ArweaveTransaction.DeriveAddress(_p.Modulus);
-    }
-
-    public static TestWallet Primary => PrimaryLazy.Value;
-
-    public static TestWallet Other => OtherLazy.Value;
-
-    public byte[] Modulus => _p.Modulus!;
-
-    public string Address { get; }
-
-    public byte[] Sign(byte[] message, SaltMode mode)
-    {
-        if (mode == SaltMode.Salt32)
+        get
         {
-            using var rsa = RSA.Create();
-            rsa.ImportParameters(_p);
-            return rsa.SignData(message, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
-        }
-
-        var emLen = Modulus.Length;
-        var saltLen = mode == SaltMode.MaxSalt ? emLen - 32 - 2 : 0;
-        return RawPrivate(EncodePss(message, saltLen, emLen));
-    }
-
-    public static byte[] EncodePss(byte[] message, int saltLen, int emLen, byte trailer = 0xBC)
-    {
-        var mHash = SHA256.HashData(message);
-        var salt = RandomNumberGenerator.GetBytes(saltLen);
-        var mPrime = new byte[8 + 32 + saltLen];
-        mHash.CopyTo(mPrime, 8);
-        salt.CopyTo(mPrime, 40);
-        var h = SHA256.HashData(mPrime);
-        var db = new byte[emLen - 32 - 1];
-        db[db.Length - saltLen - 1] = 0x01;
-        salt.CopyTo(db, db.Length - saltLen);
-        var mask = RsaPssVerifier.Mgf1(h, db.Length);
-        for (var i = 0; i < db.Length; i++)
-        {
-            db[i] ^= mask[i];
-        }
-
-        db[0] &= 0x7F; // modBits = 4096 => emBits = 4095 => one unused leftmost bit
-        var em = new byte[emLen];
-        db.CopyTo(em, 0);
-        h.CopyTo(em, db.Length);
-        em[^1] = trailer;
-        return em;
-    }
-
-    public byte[] RawPrivate(byte[] em)
-    {
-        var n = new BigInteger(_p.Modulus, isUnsigned: true, isBigEndian: true);
-        var d = new BigInteger(_p.D, isUnsigned: true, isBigEndian: true);
-        var m = new BigInteger(em, isUnsigned: true, isBigEndian: true);
-        var s = BigInteger.ModPow(m, d, n).ToByteArray(isUnsigned: true, isBigEndian: true);
-        var k = new byte[Modulus.Length];
-        s.CopyTo(k, k.Length - s.Length);
-        return k;
-    }
-}
-
-internal sealed record BuiltTx(ArweaveTransaction Tx, byte[] Json, byte[] Data);
-
-internal static class TxBuilder
-{
-    public static readonly byte[] Anchor = Enumerable.Repeat((byte)7, 48).ToArray();
-
-    public static List<(string, string)> PuzzleTags(Guid id, string? sha = null)
-    {
-        var tags = new List<(string, string)>
-        {
-            ("App-Name", "GoodPixel"), ("GoodPixel-Protocol", "1"), ("GoodPixel-Type", "Puzzle"),
-            ("Content-Type", "application/zip"), ("GoodPixel-Puzzle-Id", id.ToString()),
-        };
-        if (sha is not null)
-        {
-            tags.Add(("GoodPixel-Package-Sha256", sha));
-        }
-
-        return tags;
-    }
-
-    public static List<(string, string)> NoticeTags(Guid id, string type) =>
-    [
-        ("App-Name", "GoodPixel"), ("GoodPixel-Protocol", "1"), ("GoodPixel-Type", type),
-        ("Content-Type", "application/json"), ("GoodPixel-Puzzle-Id", id.ToString()),
-    ];
-
-    public static byte[] NoticeJson(Guid id, string action, long sequence, string? extra = null) =>
-        Encoding.UTF8.GetBytes($"{{\"version\":\"1.0\",\"puzzleId\":\"{id}\",\"action\":\"{action}\",\"sequence\":{sequence}{extra}}}");
-
-    public static BuiltTx Notice(Guid id, string action, long sequence, TestWallet? wallet = null) =>
-        Build(NoticeJson(id, action, sequence), NoticeTags(id, action == "reinstate" ? "Reinstate" : "Withdraw"), wallet);
-
-    public static BuiltTx Build(byte[] data, IReadOnlyList<(string Name, string Value)> tags, TestWallet? wallet = null, SaltMode salt = SaltMode.Salt32, byte[]? signedDataRoot = null, long? signedSize = null)
-    {
-        wallet ??= TestWallet.Primary;
-        var tagList = tags.Select(t => new ArweaveTag(t.Name, t.Value)).ToList();
-        var root = signedDataRoot ?? ArweaveMerkle.ComputeDataRoot(data);
-        var size = signedSize ?? data.Length;
-        var unsigned = new ArweaveTransaction(2, new string('A', 43), Anchor, wallet.Modulus, tagList, Array.Empty<byte>(), "0", "123456", root, size, new byte[wallet.Modulus.Length]);
-        var signature = wallet.Sign(unsigned.GetSignatureData(), salt);
-        var id = Base64Url.Encode(SHA256.HashData(signature));
-        var tx = new ArweaveTransaction(2, id, Anchor, wallet.Modulus, tagList, Array.Empty<byte>(), "0", "123456", root, size, signature);
-        return new BuiltTx(tx, ToJson(tx), data);
-    }
-
-    public static byte[] ToJson(ArweaveTransaction tx, Action<Utf8JsonWriter>? extra = null)
-    {
-        using var ms = new MemoryStream();
-        using (var w = new Utf8JsonWriter(ms))
-        {
-            w.WriteStartObject();
-            w.WriteNumber("format", tx.Format);
-            w.WriteString("id", tx.Id);
-            w.WriteString("last_tx", Base64Url.Encode(tx.LastTx.Span));
-            w.WriteString("owner", Base64Url.Encode(tx.Owner.Span));
-            w.WriteStartArray("tags");
-            foreach (var t in tx.Tags)
+            var sb = new StringBuilder(Truncated ? "t" : "f");
+            foreach (var (p, b) in Files.OrderBy(f => f.Key, StringComparer.Ordinal))
             {
-                w.WriteStartObject();
-                w.WriteString("name", Base64Url.Encode(t.Name.Span));
-                w.WriteString("value", Base64Url.Encode(t.Value.Span));
-                w.WriteEndObject();
+                sb.Append(p).Append(':').Append(GitBlob.Sha1(b)).Append('\n');
             }
 
-            w.WriteEndArray();
-            w.WriteString("target", Base64Url.Encode(tx.Target.Span));
-            w.WriteString("quantity", tx.Quantity);
-            w.WriteString("data", "");
-            w.WriteString("data_size", tx.DataSize.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            w.WriteString("data_root", Base64Url.Encode(tx.DataRoot.Span));
-            w.WriteString("reward", tx.Reward);
-            w.WriteString("signature", Base64Url.Encode(tx.Signature.Span));
-            extra?.Invoke(w);
-            w.WriteEndObject();
+            return Convert.ToHexStringLower(SHA1.HashData(Encoding.UTF8.GetBytes(sb.ToString())));
         }
-
-        return ms.ToArray();
     }
 
-    /// <summary>Rewrites one top-level string property of transaction JSON.</summary>
-    public static byte[] WithField(byte[] json, string name, string value)
+    public void Add(string name, string category = "animals") => Files[Fixtures.PathFor(name, category)] = Fixtures.Bytes(name);
+
+    public void Withdraw(params (long Seq, Guid Id, string Action)[] entries)
     {
-        var node = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
-        node[name] = value;
-        return Encoding.UTF8.GetBytes(node.ToJsonString());
+        var json = new StringBuilder("{\"version\":\"1.0\",\"entries\":[");
+        json.AppendJoin(',', entries.Select(e => $"{{\"sequence\":{e.Seq},\"puzzleId\":\"{e.Id:D}\",\"action\":\"{e.Action}\",\"date\":\"2026-03-01\"}}"));
+        json.Append("]}");
+        Files[WithdrawalDocument.FileName] = Encoding.UTF8.GetBytes(json.ToString());
+    }
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var uri = request.RequestUri!;
+        Requests.Add(uri);
+        Assert.Contains(request.Headers.UserAgent, _ => true);
+        var path = Uri.UnescapeDataString(uri.AbsolutePath);
+        if (uri.Host == "api.github.com" && path == $"/repos/{Owner}/{Repo}/commits/main")
+        {
+            Assert.Equal("application/vnd.github.sha", Assert.Single(request.Headers.Accept).MediaType);
+            return Respond("commit", Encoding.ASCII.GetBytes(Head), request);
+        }
+
+        if (uri.Host == "api.github.com" && path == $"/repos/{Owner}/{Repo}/git/trees/{Head}" && uri.Query == "?recursive=1")
+        {
+            return Respond("tree", Tree(), request);
+        }
+
+        var rawPrefix = $"/{Owner}/{Repo}/{Head}/";
+        if (uri.Host == "raw.githubusercontent.com" && path.StartsWith(rawPrefix, StringComparison.Ordinal))
+        {
+            var file = path[rawPrefix.Length..];
+            var key = file == WithdrawalDocument.FileName ? "withdrawn" : file;
+            if (Files.TryGetValue(file, out var bytes))
+            {
+                return Respond(key, RawOverrides.GetValueOrDefault(file) ?? bytes, request);
+            }
+        }
+
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    private Task<HttpResponseMessage> Respond(string key, byte[] body, HttpRequestMessage request)
+    {
+        var status = Status.GetValueOrDefault(key, HttpStatusCode.OK);
+        var response = new HttpResponseMessage(status) { RequestMessage = request };
+        if (RedirectedOffHost.Contains(key))
+        {
+            response.RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://example.invalid" + request.RequestUri!.PathAndQuery);
+        }
+
+        if (status == HttpStatusCode.OK)
+        {
+            response.Content = new ByteArrayContent(body);
+        }
+
+        return Task.FromResult(response);
+    }
+
+    private byte[] Tree()
+    {
+        var sb = new StringBuilder($"{{\"sha\":\"{Head}\",\"url\":\"x\",\"tree\":[");
+        sb.Append("{\"path\":\"puzzles\",\"mode\":\"040000\",\"type\":\"tree\",\"sha\":\"" + new string('d', 40) + "\"}");
+        foreach (var (p, b) in Files.OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
+            var size = ReportedSizes.GetValueOrDefault(p, b.Length);
+            sb.Append($",{{\"path\":\"{p}\",\"mode\":\"100644\",\"type\":\"blob\",\"sha\":\"{GitBlob.Sha1(b)}\",\"size\":{size}}}");
+        }
+
+        sb.Append($"],\"truncated\":{(Truncated ? "true" : "false")}}}");
+        return Encoding.UTF8.GetBytes(sb.ToString());
+    }
+}
+
+internal sealed class FakePolicy : INetworkPolicy
+{
+    public bool IsOnline { get; set; } = true;
+
+    public bool IsCellular { get; set; }
+
+    public bool CellularDownloadsAllowed { get; set; }
+
+    public bool AutomaticDownloadsEnabled { get; set; } = true;
+}
+
+internal sealed class FakeStore : IContentStore
+{
+    public Dictionary<Guid, PuzzleNoticeState> States { get; } = [];
+
+    public Dictionary<Guid, LocalPuzzleInfo> Locals { get; } = [];
+
+    public Dictionary<Guid, OfficialPackage> Saved { get; } = [];
+
+    public HashSet<string> Handled { get; } = new(StringComparer.Ordinal);
+
+    public HashSet<string> Known { get; } = new(StringComparer.Ordinal);
+
+    public string? Revision { get; set; }
+
+    public List<Guid> Deleted { get; } = [];
+
+    public List<(DateTimeOffset At, bool Ok)> Checks { get; } = [];
+
+    public long SpaceLeft { get; set; } = long.MaxValue;
+
+    public Task<IReadOnlyDictionary<Guid, PuzzleNoticeState>> GetNoticeStatesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, PuzzleNoticeState>>(new Dictionary<Guid, PuzzleNoticeState>(States));
+
+    public Task<LocalPuzzleInfo?> GetLocalPuzzleAsync(Guid puzzleId, CancellationToken cancellationToken) =>
+        Task.FromResult(Locals.GetValueOrDefault(puzzleId));
+
+    public Task<bool> IsBlobHandledAsync(string blobSha, CancellationToken cancellationToken) => Task.FromResult(Handled.Contains(blobSha));
+
+    public Task MarkBlobHandledAsync(string blobSha, CancellationToken cancellationToken)
+    {
+        Handled.Add(blobSha);
+        return Task.CompletedTask;
+    }
+
+    public Task AddKnownBlobsAsync(IReadOnlyCollection<string> blobShas, CancellationToken cancellationToken)
+    {
+        Known.UnionWith(blobShas);
+        return Task.CompletedTask;
+    }
+
+    public Task<string?> GetProcessedRevisionAsync(CancellationToken cancellationToken) => Task.FromResult(Revision);
+
+    public Task SetProcessedRevisionAsync(string revision, CancellationToken cancellationToken)
+    {
+        Revision = revision;
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> HasSpaceForAsync(long bytes, CancellationToken cancellationToken) => Task.FromResult(bytes <= SpaceLeft);
+
+    public Task SaveOfficialPackageAsync(OfficialPackage package, CancellationToken cancellationToken)
+    {
+        Saved[package.Package.PuzzleId] = package;
+        Locals[package.Package.PuzzleId] = new LocalPuzzleInfo(package.Package.PuzzleId, LocalPuzzleSource.Official, true, false, package.Package.Sha256, package.SourcePath);
+        SpaceLeft -= package.Package.Bytes.Length;
+        return Task.CompletedTask;
+    }
+
+    public Task DeletePackageAndProgressAsync(Guid puzzleId, CancellationToken cancellationToken)
+    {
+        Deleted.Add(puzzleId);
+        if (Saved.Remove(puzzleId, out var pkg))
+        {
+            Handled.Remove(pkg.BlobSha);
+        }
+
+        if (Locals.TryGetValue(puzzleId, out var l) && l.Source != LocalPuzzleSource.Personal)
+        {
+            Locals.Remove(puzzleId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task SaveNoticeStateAsync(PuzzleNoticeState state, CancellationToken cancellationToken)
+    {
+        States[state.PuzzleId] = state;
+        return Task.CompletedTask;
+    }
+
+    public Task RecordCheckAsync(DateTimeOffset attemptedUtc, bool completedSuccessfully, CancellationToken cancellationToken)
+    {
+        Checks.Add((attemptedUtc, completedSuccessfully));
+        return Task.CompletedTask;
     }
 }

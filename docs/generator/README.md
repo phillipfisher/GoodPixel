@@ -14,7 +14,7 @@ Related documents:
 | Document | Purpose |
 |---|---|
 | [AGENT-WORKFLOW.md](AGENT-WORKFLOW.md) | Step-by-step workflow and a ready-to-use recurring prompt for AI agents. |
-| [APP-INTEGRATION.md](APP-INTEGRATION.md) | Hand-off for moving the app from Arweave to GitHub discovery. |
+| [APP-INTEGRATION.md](APP-INTEGRATION.md) | App-side design for GitHub discovery (implemented; see ../04-content.md). |
 | [content-repo-template/](content-repo-template/) | Starter files for the `GoodPixel.Content` repository, including the CI workflow. |
 | [schemas/](schemas/) | JSON Schemas for the batch manifest, CLI envelope and `withdrawn.json`. |
 | [samples/](samples/) | Five sample generation requests (one per difficulty) with real outputs and previews. |

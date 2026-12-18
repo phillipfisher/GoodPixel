@@ -7,9 +7,11 @@ Official Good Pixel content is moving from Arweave transactions to the public Gi
 `puzzle.png`, read by the existing `PuzzlePackageReader`. No signature is added to the ZIP. The five bundled
 starter puzzles and all player data stay as they are.
 
-The generator, CLI, repository contract and CI are done (see [README.md](README.md)). This document describes
-the app side, which is **not yet implemented**. The app's current Arweave sync (`src/GoodPixel.Content`) is
-disabled until a publisher address is configured, so shipping the app as-is downloads nothing.
+> **Implemented (December 2026).** The app now syncs from `phillipfisher/GoodPixel.Content` and all Arweave code
+> has been removed. The authoritative description of the shipped behaviour is [../04-content.md](../04-content.md);
+> this file is kept as the original design note. Differences from the plan below: the sync replaced
+> `ContentSyncService` in place, the git blob SHA check is mandatory, and backups verify official packages against
+> the set of blob SHAs seen in the repository.
 
 ## Trust model (what changes)
 

@@ -1,6 +1,6 @@
 # Five bundled starter puzzles
 
-These are actual v1 ZIP-based .goodpixel packages generated earlier from a Highland cow themed image supplied by the owner. They are immutable/local, not Arweave uploads. 
+These are actual v1 ZIP-based .goodpixel packages generated earlier from a Highland cow themed image supplied by the owner. They are immutable/local, not official content-repository downloads. 
    
 | File | Dimensions | Colors | Expected difficulty |
 |---|---:|---:|---|

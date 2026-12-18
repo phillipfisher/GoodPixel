@@ -32,6 +32,8 @@ Present one complete plan for explicit approval. Then no other planned approvals
 - Backup/restore portable ZIP with staged merge, validation and progress best version; privacy-local. Acceptance: input large/rotated photos, no network, preview counts correct, no photo metadata retained; exported package opens offline on another platform; backups roundtrip identical, conflicts and low disk recover safely.
 
 ## Phase 5 — Arweave verified content
+
+> Superseded (December 2026): Arweave was abandoned; official content comes from a GitHub repository. See docs/04-content.md.
 - Actual gateway search, native transaction verification including signed data root, whitelisted address, confirmation checks, pagination, dedup, retries, multi-gateway fallback, signed withdrawals/reinstatements. Configure public address legitimately or explicit disabled state; no remote catalog or separate signing.
 - Automatic download and network policy, check-now UI, last successful check, stop at quota, no eviction. Acceptance: tests using cryptographically genuine fixtures, reject fake/tampered packages/events; no unauthorized official content; signed notices applied; no dependency on publisher app or server. When no valid publisher data supplied, run fixtures and report live smoke blocked, not fake.
 

@@ -1,6 +1,6 @@
 # Implementation status
 
-_Last updated: 2026-12-18. Owner gate decisions were recorded on 2026-12-15 (see "Gate decisions" below)._
+_Last updated: 2026-12-19. Owner gate decisions were recorded on 2026-12-15 (see "Gate decisions" below)._
 
 Legend:
 - ✅ implemented and verified, by automated tests and/or the Android emulator.
@@ -14,23 +14,23 @@ Legend:
 - No Mac, iOS simulator, or physical iPhone, iPad or Android device was available to the agent.
 
 ## Automated tests
-Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.** On 2026-12-18 the generator projects were added: 126 + 16 + 8 passed, and Formats 50 passed (Windows).
+Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.** On 2026-12-19, after the switch to GitHub content: Core 48, Formats 50, Imaging 39, Storage 24, Content 35, Generator 126 + 16 + 8 — **346 passed, 0 failed** (Windows).
 
 | Project | Tests | Covers |
 |---|---:|---|
 | GoodPixel.Core.Tests | 47 | Paint engine (correct/wrong/locked/transparent/no-op/Smart Fill/strokes/completion/reset), gesture arbitration (tap, slop, 250 ms hold, pinch cancel), supercover lines, viewport geometry, library query/sort/filter policy, feedback rate limiting, tone synth |
 | GoodPixel.Formats.Tests | 50 | `.goodpixel` v1 read/write, JSON validation, PNG codec (indexed/RGBA, exact round trip, alpha rules), ZIP safety (traversal, duplicates, encryption, bombs, size limits), progress state |
 | GoodPixel.Imaging.Tests | 39 | Crop, resample, quantization (deterministic, ≤100 colours, lossless palette), puzzle generation, thumbnails (grayscale unstarted / partial / complete), PNG export without grid |
-| GoodPixel.Storage.Tests | 25 | Atomic progress generations and crash recovery, 60 s autosave with a fake clock, library catalog, imports/duplicates/conflicts, quota, clear-completed, backup export/restore merge (best correct count, tie → most recent), rollback |
+| GoodPixel.Storage.Tests | 24 | Atomic progress generations and crash recovery, 60 s autosave with a fake clock, library catalog, imports/duplicates/conflicts, quota, clear-completed, backup export/restore merge (best correct count, tie → most recent), official items restored only when listed in the content repository, rollback, official content store (revoke/reinstate bookkeeping) |
 | GoodPixel.Generator.Tests | 126 | Brief §10 matrix: presets, pixel-art/photo modes, crop/fit, quantization determinism, metadata rules, hints, previews, batch manifests/receipts/resume/conflicts, inventory, duplicates, staging, submit (fake gh), content checks against real temp git repos, performance |
 | GoodPixel.Generator.Cli.Tests | 16 | Exit codes 0/2/3/5, one JSON envelope per command, diagnostics on stderr only, check-content |
 | GoodPixel.Generator.Compatibility.Tests | 8 | Generated packages for all five presets read by the game reader and played to completion on PaintBoard; starter packages validate; byte-identical read/write round trip |
-| GoodPixel.Content.Tests | 106 | Arweave native transaction parsing, RSA-PSS signature, data root/chunk proofs, owner whitelist, tag rules, confirmations, multi-gateway fallback, pagination, dedupe, notices (retire/revoke/reinstate/replay/conflict), network policy (Wi-Fi/cellular metadata-only), not-configured makes zero requests |
+| GoodPixel.Content.Tests | 35 | GitHub sync against an in-memory GitHub: download + fast path, new commits, truncated tree, oversized files, git blob hash mismatch and retry, invalid package, file-name/UUID mismatch, non-canonical paths ignored, UUID collisions, retire/revoke/reinstate, stale sequences, deleted paths (no effect), personal puzzles untouched, rate limit/outage per request, off-host redirects, metadata-only cellular, quota deferral, gates make zero requests, git blob vectors |
 
 ## Feature status
 | Area | Status | Evidence / notes |
 |---|---|---|
-| Bundled five starter puzzles; offline first launch | ✅ | Loaded and classified (Beginner → Expert); Discover works with no publisher configured and no network requests |
+| Bundled five starter puzzles; offline first launch | ✅ | Loaded and classified (Beginner → Expert); Discover works fully offline |
 | Discover: search, category chips, difficulty dots, sort, adaptive grid, thumbnails | ✅ | Emulator vs `design/approved/discover.png`; LibraryQuery tests |
 | Play: tap, pan, hold-to-paint stroke, pinch zoom, nearest-neighbour pixels, low-zoom grid/number hiding, highlights, wrong colour at 50%, locked correct cells | ✅ | Emulator (adb motion events); engine and gesture tests |
 | Palette: 2×5 pages, finger-following snap paging (native CarouselView; Android settles slow drags to the nearest page), small gear + dots, Quick Settings (Sound/Haptics/Smart Fill), inset per-colour progress, no overall progress | ✅ | Emulator: 10, 12 and 32 colour puzzles |
@@ -41,12 +41,12 @@ Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.*
 | Create from photo: system picker, EXIF orientation, crop, 5 presets, advanced resolution/colours, live preview, optional title, create → Play | ✅ Android / 🟡 iOS | Emulator; HEIC fallback via platform decoder is implemented but not exercised (the emulator has no HEIC sample) |
 | Import/open `.goodpixel` (picker, VIEW intent warm/cold, duplicate, invalid) | ✅ Android / 🟡 iOS | iOS document types and scene URL handling compile only |
 | Settings: appearance (light/dark/system), gameplay, accessibility (high-contrast grid preview), about, format, licenses, privacy | ✅ | Emulator vs boards, light and dark |
-| Downloads & Content page (truthful "not set up" state) | ✅ | Emulator |
+| Downloads & Content page (status, last check, Check for New Puzzles Now) | ✅ library / 🟡 app | Strings and status mapping updated for GitHub; Android build passes. Not yet re-checked on the emulator after the switch |
 | Manage Storage: breakdown, quota picker, Clear completed, remove downloads, My Creations (share/delete) | ✅ | Emulator |
 | Backup export (`.goodpixelbackup`) and restore review/merge with optional settings | ✅ | Emulator round trip; manifest SHA-256 verified; storage tests |
 | Sound and haptics without interrupting other audio | 🟡 | Android SoundPool with `USAGE_GAME` and no audio focus; iOS `Ambient` + `MixWithOthers`. Not tested with a podcast playing on a real device |
 | Reduced motion, system text size, screen-reader labels | 🟡 | Implemented (semantic labels on controls, system reduced-motion respected). TalkBack/VoiceOver walk-through not performed |
-| Official Arweave content (discovery, verification, downloads, notices) | ✅ library / ⛔ live | Fully implemented and tested with genuine signed vectors. Disabled in the app until the owner supplies a publisher address (`OfficialPublisher.OwnerAddress`). See `docs/arweave-implementation.md` |
+| Official content from GitHub (`phillipfisher/GoodPixel.Content`: discovery, blob-hash verification, downloads, withdrawals) | ✅ | Content tests above. Live smoke test on 2026-12-19 against the real repository: all 10 published puzzles downloaded, matched their git blob SHAs and validated, 0 failures. Enabled in the app by default; verified on the Android emulator: a fresh launch downloads them and they appear in Discover with their categories and difficulties. Arweave code removed. See `docs/04-content.md` |
 | Android Release APK/AAB (R8, trimmed) | ✅ | Built; installed over Debug keeping data; smoke-tested Play/Settings/backup. Signed with the debug keystore only |
 | iOS build | 🟡 | `net11.0-ios` simulator Debug and `ios-arm64` Release compile, trim and link managed code on Windows with 0 warnings. No `.app`/`.ipa` without a Mac. CI macOS job added |
 | CI (GitHub Actions) | ✅ libraries + Android / ⛔ iOS | `.github/workflows/ci.yml`: library tests (267) and Android Release APK+AAB pass on hosted runners. The iOS job is non-blocking because hosted macOS images have only Xcode 26.x, while .NET for iOS 27.2 requires Xcode 27.2 |
@@ -65,7 +65,7 @@ The owner abandoned Arweave (2026-12-18). Official puzzles will be hosted in a p
 | Content repo template + CI (`docs/generator/content-repo-template/`) | 🟡 | `check-content` passes on the template. The GitHub Actions workflow itself has not run, because the repository does not exist yet. |
 | Samples (`docs/generator/samples/`) | ✅ | Five original procedural artworks, five packages (one per difficulty) and 20 previews. Rebuilt byte-for-byte from `batch.json`. |
 | Generator CI (`.github/workflows/ci.yml` job `generator`) | ✅ | ubuntu, windows and macos matrix: tests, pack, tool install and smoke. All three passed on GitHub Actions run 50243384644 (2026-12-18). |
-| App switched from Arweave to GitHub discovery | ⛔ (not started) | Per the brief, app networking is a separate integration. The app still contains the Arweave sync, disabled because no publisher is configured, so it makes no network requests. The hand-off design is `docs/generator/APP-INTEGRATION.md`: Trees API at a pinned commit, raw blobs, and `withdrawn.json` fed to the existing notice reconciler. `PRIVACY.md` must be updated with that change. |
+| App switched from Arweave to GitHub discovery | ✅ (2026-12-19) | All Arweave code, tests and docs removed. The app reads the commit-pinned tree, verifies git blob SHAs, validates packages, and applies `withdrawn.json` (parsed by the shared `GoodPixel.Formats.Content.WithdrawalDocument`, also used by the generator). `PRIVACY.md` and the in-app privacy/format texts updated. See `docs/04-content.md` |
 
 Assumptions made without the owner (please confirm):
 - The generator lives in this repository. The tool package ID is `GoodPixel.Generator`; the library's is `GoodPixel.Generator.Library`.
@@ -75,11 +75,11 @@ Assumptions made without the owner (please confirm):
 - Withdrawals are append-only entries in `withdrawn.json` (format: `docs/generator/schemas/withdrawn.schema.json`). Published files are never edited or deleted.
 
 Gaps:
-- No live GitHub repository, PR or Actions run has been exercised.
+- The content repository exists and the app reads it live; `submit` against it and the repository's own Actions run have not been exercised by the agent.
 - macOS and Linux are verified only through the CI matrix, not run locally.
 - The game's ZIP reader accepts trailing bytes after the archive (pre-existing leniency, seen during tamper testing). The content check still flags any modified package via git.
 ## Gate decisions (owner, 2026-12-15)
-App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzzles only; optional creation title (owner-approved deviation); default difficulty thresholds and limits; `.goodpixelbackup` (restore also accepts `.zip`); restore-settings checkbox on by default; revoke also deletes progress; 10 confirmations; metadata-only over cellular; icon concept 1; no support contact or policy URL yet; commits to `main`.
+App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzzles only; optional creation title (owner-approved deviation); default difficulty thresholds and limits; `.goodpixelbackup` (restore also accepts `.zip`); restore-settings checkbox on by default; revoke also deletes progress; 10 confirmations (Arweave only, now obsolete); metadata-only over cellular; icon concept 1; no support contact or policy URL yet; commits to `main`.
 
 ## Owner feedback after delivery (2026-12-16)
 - Selected-colour highlight uses one uniform darker grey for every remaining target cell (replaces the two-shade checker that `docs/01-product.md` allowed).
@@ -98,7 +98,7 @@ App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzz
 - On Android, the photo picker may show the OS multi-select UI, which needs a "Done" tap.
 
 ## External blockers and owner follow-up
-1. **GitHub content repository.** Create the public content repository from `docs/generator/content-repo-template/` (default name `phillipfisher/GoodPixel.Content`) and protect `main` so the `validate-content` check is required. Then implement the app integration in `docs/generator/APP-INTEGRATION.md`. Arweave is abandoned, so no wallet is needed. Until then, official downloads stay off.
+1. **Content repository security.** `phillipfisher/GoodPixel.Content` is now the trust anchor for official content (there is no signature). Keep two-factor authentication on the account and protect `main` (required `validate-content` check, PR review, no force-push). Unauthenticated GitHub API access allows 60 requests/hour per IP; a check costs 1–2.
 2. **iOS on a Mac with Xcode 27.2.** Hosted CI cannot build iOS yet (no Xcode 27 image). Run the simulator build, then archive with your signing identity (`docs/BUILD.md`). Test on iPhone and iPad: gestures, haptics, Save to Photos (add-only prompt), Share, opening `.goodpixel` from Files/AirDrop, and audio mixing with a podcast.
 3. **Physical Android device.** Check haptics, audio mixing, photo picker and HEIC photos, and performance on a 256×256 / 100-colour creation over a long session.
 4. **Signing.** Supply the Android upload keystore and Apple distribution credentials via environment/keychain. Store submission is manual.

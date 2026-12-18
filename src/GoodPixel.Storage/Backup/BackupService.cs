@@ -9,11 +9,11 @@ using GoodPixel.Storage.Settings;
 
 namespace GoodPixel.Storage.Backup;
 
-/// <summary>Independently authenticates official content found in a backup (Arweave provenance).</summary>
+/// <summary>Decides whether a package labelled "downloaded" in a backup really is official content.</summary>
 public interface IProvenanceVerifier
 {
-    /// <summary>Returns true only if <paramref name="provenance"/> cryptographically proves the package is official.</summary>
-    bool Verify(PuzzlePackage package, string transactionId, byte[] provenance);
+    /// <summary>Returns true only if the exact package bytes are known to be published official content.</summary>
+    bool Verify(PuzzlePackage package);
 }
 
 public enum RestoreDecision
@@ -133,16 +133,6 @@ public sealed class BackupService
                     pkg = _library.BundledPackage(e.PuzzleId);
                 }
 
-                string? tx = null;
-                if (e.Source == PuzzleStorageSource.Downloaded && _library.Official.Records.TryGetValue(e.PuzzleId, out var rec) && rec.TransactionId is { } t)
-                {
-                    tx = t;
-                    var prov = _library.Paths.ProvenanceFile(t);
-                    if (includePackage && File.Exists(prov))
-                    {
-                        writer.Add(BackupPaths.Provenance(t), File.ReadAllBytes(prov));
-                    }
-                }
 
                 var hasProgress = false;
                 if (e.HasProgress && pkg is not null && _library.Progress.ReadRaw(e.PuzzleId, pkg.Image, e.PackageHash) is { } raw)
@@ -169,7 +159,6 @@ public sealed class BackupService
                     },
                     HasPackage = includePackage,
                     HasProgress = hasProgress,
-                    TransactionId = tx,
                 });
             }
 
@@ -256,12 +245,6 @@ public sealed class BackupService
                         }
 
                         var source = p.Source == BackupSource.Downloaded ? PuzzleStorageSource.Downloaded : PuzzleStorageSource.Personal;
-                        if (source == PuzzleStorageSource.Downloaded && p.TransactionId is { } tx)
-                        {
-                            var prov = plan.Reader.Read(BackupPaths.Provenance(tx));
-                            AtomicFile.WriteAllBytes(_library.Paths.ProvenanceFile(tx), prov);
-                            _library.SetOfficialLocked(pkg.PuzzleId, r => r with { TransactionId = tx });
-                        }
 
                         var r = _library.AddPackageLocked(pkg, source);
                         if (r.Status == ImportStatus.Added)
@@ -418,9 +401,7 @@ public sealed class BackupService
 
             if (p.Source == BackupSource.Downloaded)
             {
-                var ok = p.TransactionId is { } tx && reader.Contains(BackupPaths.Provenance(tx)) && _verifier is not null
-                    && SafeVerify(pkg, tx, reader.Read(BackupPaths.Provenance(tx)));
-                if (!ok)
+                if (_verifier is null || !SafeVerify(pkg))
                 {
                     return (new RestoreItem(p.PuzzleId, title, RestoreDecision.Skipped, RestoreSkipReason.UnverifiedOfficial), 0);
                 }
@@ -464,11 +445,11 @@ public sealed class BackupService
             : (new RestoreItem(p.PuzzleId, title, RestoreDecision.KeepLocal, IncomingCorrect: incoming, LocalCorrect: Math.Max(0, actualLocal)), 0);
     }
 
-    private bool SafeVerify(PuzzlePackage pkg, string tx, byte[] provenance)
+    private bool SafeVerify(PuzzlePackage pkg)
     {
         try
         {
-            return _verifier!.Verify(pkg, tx, provenance);
+            return _verifier!.Verify(pkg);
         }
         catch (Exception ex) when (ex is FormatValidationException or ArgumentException or FormatException or System.Text.Json.JsonException)
         {

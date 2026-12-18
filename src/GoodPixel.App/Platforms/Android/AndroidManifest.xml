@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 	<!-- Backups are explicit user files; OS cloud backup of app data is disabled to keep family photos on-device. -->
 	<application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:label="Good Pixel"></application>
-	<!-- Official puzzle downloads from public Arweave gateways (no accounts, no analytics). -->
+	<!-- Official puzzle downloads from the public GitHub content repository (no accounts, no analytics). -->
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<!-- Gameplay haptics. -->

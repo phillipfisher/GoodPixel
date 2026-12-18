@@ -7,7 +7,7 @@ GoodPixel.sln
 src/GoodPixel.Core/           # PixelColor, target/progress, paint, gestures math, counts, difficulty, search
 src/GoodPixel.Formats/        # ZIP/JSON/PNG codecs, package validators, progress and backup protocol
 src/GoodPixel.Storage/        # immutable assets, atomic checkpoints, index, quotas, backup/restore
-src/GoodPixel.Content/        # Arweave transport, verify native signatures/root, event reconciliation
+src/GoodPixel.Content/        # GitHub content sync (commit-pinned tree, git blob hash check), withdrawal reconciliation
 src/GoodPixel.Imaging/        # crop/quantization, PNG generation/export, thumbnail generation
 src/GoodPixel.App/            # MAUI XAML/views, viewmodels, SkiaSharp, DI, platform adapters, resources
 tests/GoodPixel.Core.Tests/

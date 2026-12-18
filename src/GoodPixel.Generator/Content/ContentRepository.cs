@@ -1,3 +1,4 @@
+using GoodPixel.Formats.Content;
 using GoodPixel.Generator.IO;
 using GoodPixel.Generator.Packages;
 
