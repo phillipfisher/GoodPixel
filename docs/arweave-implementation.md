@@ -1,5 +1,8 @@
 # Arweave content: implementation notes
 
+> **Superseded (December 2026):** the owner has abandoned Arweave. Official content is moving to a public GitHub content repository produced by the `goodpixel` generator; see `.github/GoodPixel.Generator.Copilot.md`, `docs/generator/README.md` and `docs/generator/APP-INTEGRATION.md`. This document is kept because the app's Arweave sync code still exists (disabled, no publisher configured) until the GitHub integration replaces it.
+
+
 This document describes what `src/GoodPixel.Content` actually verifies. It also covers how the owner publishes official
 puzzles and where the test vectors come from. docs/04-arweave.md is the authoritative protocol. This file records the
 implementation choices made within it.

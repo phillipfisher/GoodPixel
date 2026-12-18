@@ -14,6 +14,8 @@ The shipped app includes these third-party components, with pinned versions in `
 | Skia's bundled libraries: libpng, zlib, libjpeg-turbo, libwebp, FreeType, expat, HarfBuzz | bundled | libpng / zlib / IJG + BSD / BSD / FTL / MIT / MIT | respective authors |
 | AndroidX / Google Material libraries (pulled in by .NET MAUI on Android) | as resolved by MAUI 11.0.20 | Apache 2.0 | © The Android Open Source Project / Google LLC |
 
+The `goodpixel` generator CLI (a developer tool, not shipped in the app) additionally uses System.CommandLine 3.0.1 (MIT, © .NET Foundation and Contributors) and SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0 (MIT) with the Skia components above.
+
 The following are used for tests only and are not shipped: xUnit v3 4.0.4 (Apache 2.0), xunit.runner.visualstudio 4.0.2 (Apache 2.0), Microsoft.NET.Test.Sdk 18.13.0 (MIT).
 
 ## Original assets
@@ -22,4 +24,5 @@ The following are used for tests only and are not shipped: xUnit v3 4.0.4 (Apach
 - Interface icons are original vector path data in `src/GoodPixel.App/Infrastructure/Icons.cs`.
 - Sound effects are synthesised at runtime (`src/GoodPixel.Core/Feedback/ToneSynth.cs`). No audio files are bundled.
 - No third-party fonts are bundled; the app uses the platform system font.
+- The generator samples in `docs/generator/samples/` (art, packages, previews) are original procedural artwork drawn by `docs/generator/samples/tools/draw-sample-art.cs`.
 - The design references in `design/` are visual guides only and are not shipped in the app.

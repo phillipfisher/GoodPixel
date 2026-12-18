@@ -1,5 +1,8 @@
 # 04 — Decentralized official content delivery
 
+> **Superseded (December 2026):** the owner has abandoned Arweave. Official content is moving to a public GitHub content repository produced by the `goodpixel` generator; see `.github/GoodPixel.Generator.Copilot.md`, `docs/generator/README.md` and `docs/generator/APP-INTEGRATION.md`. This document is kept because the app's Arweave sync code still exists (disabled, no publisher configured) until the GitHub integration replaces it.
+
+
 No hosted server, master catalog, hosted CMS, wallet/account for players, or independent package signing. A separate future app/pipeline prepares metadata, reviews original artwork rights/family suitability and publishes immutable files to Arweave. This run implements only consumer discovery, verification, downloads and content lifecycle.
  
 ## Trust boundary

@@ -32,6 +32,48 @@ jobs:
             echo "::endgroup::"
           done
 
+  generator:
+    name: Generator CLI (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Test generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in tests/GoodPixel.Generator.Tests tests/GoodPixel.Generator.Cli.Tests tests/GoodPixel.Generator.Compatibility.Tests; do
+            dotnet test "$p" -c Release
+          done
+      - name: Pack and install the .NET tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet pack src/GoodPixel.Generator.Cli -c Release -o artifacts/tool
+          dotnet tool install GoodPixel.Generator --tool-path "$RUNNER_TEMP/gp" --add-source artifacts/tool --version 1.0.0
+      - name: Tool smoke test (samples)
+        shell: bash
+        run: |
+          set -euo pipefail
+          GP="$RUNNER_TEMP/gp/goodpixel"
+          "$GP" --version
+          "$GP" validate assets/puzzles --json > /dev/null
+          "$GP" batch docs/generator/samples/batch.json --output-dir "$RUNNER_TEMP/out" --receipts "$RUNNER_TEMP/r.json" --json > "$RUNNER_TEMP/batch.json"
+          "$GP" validate "$RUNNER_TEMP/out" --json > /dev/null
+          "$GP" check-content docs/generator/content-repo-template --json > /dev/null
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: goodpixel-tool
+          path: artifacts/tool/*.nupkg
+          if-no-files-found: error
+
   android:
     name: Android (Release, unsigned)
     runs-on: ubuntu-latest
