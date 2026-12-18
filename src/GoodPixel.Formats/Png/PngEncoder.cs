@@ -14,17 +14,124 @@ public static class PngEncoder
     public static byte[] Encode(RgbaImage image, bool allowIndexed = true)
     {
         ArgumentNullException.ThrowIfNull(image);
-        using var output = new MemoryStream();
-        output.Write(Signature);
-
+        var layout = Analyze(image, allowIndexed);
         var px = image.Pixels;
         var count = image.Width * image.Height;
-        Dictionary<uint, int>? indexOf = null;
-        List<uint>? entries = null;
+        byte[] raw;
+        if (layout.Entries is not null)
+        {
+            raw = new byte[count];
+            for (var i = 0; i < count; i++)
+            {
+                raw[i] = (byte)layout.IndexOf![Pack(px, i * 4)];
+            }
+        }
+        else if (layout.Bpp == 3)
+        {
+            raw = new byte[count * 3];
+            for (var i = 0; i < count; i++)
+            {
+                raw[i * 3] = px[i * 4];
+                raw[(i * 3) + 1] = px[(i * 4) + 1];
+                raw[(i * 3) + 2] = px[(i * 4) + 2];
+            }
+        }
+        else
+        {
+            raw = (byte[])px.Clone();
+        }
+
+        using var output = new MemoryStream();
+        WriteHeader(output, image.Width, image.Height, layout);
+        WriteChunk(output, "IDAT", Compress(Filter(raw, image.Width * layout.Bpp, image.Height, layout.Bpp, layout.ColorType == 3)));
+        WriteChunk(output, "IEND", []);
+        return output.ToArray();
+    }
+
+    /// <summary>
+    /// Encodes <paramref name="image"/> enlarged by an integer nearest-neighbour <paramref name="scale"/> without
+    /// materialising the enlarged pixels: each source row is expanded once and repeated with the Up filter (all
+    /// zeros), so cost grows with the output's byte count only inside zlib. Decodes to exactly the enlarged image.
+    /// </summary>
+    public static byte[] EncodeScaled(RgbaImage image, int scale)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentOutOfRangeException.ThrowIfLessThan(scale, 1);
+        var outWidth = checked(image.Width * scale);
+        var outHeight = checked(image.Height * scale);
+        var layout = Analyze(image, allowIndexed: true);
+        var bpp = layout.Bpp;
+        var rowBytes = checked(outWidth * bpp);
+        var px = image.Pixels;
+
+        var expanded = new byte[rowBytes];
+        var line = new byte[rowBytes + 1];
+        var repeat = new byte[rowBytes + 1];
+        repeat[0] = 2; // Up: identical to the row above, so every data byte is zero.
+
+        using var compressed = new MemoryStream();
+        using (var z = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            for (var y = 0; y < image.Height; y++)
+            {
+                for (var x = 0; x < image.Width; x++)
+                {
+                    var s = ((y * image.Width) + x) * 4;
+                    var span = expanded.AsSpan(x * scale * bpp, scale * bpp);
+                    if (layout.Entries is not null)
+                    {
+                        span.Fill((byte)layout.IndexOf![Pack(px, s)]);
+                    }
+                    else
+                    {
+                        for (var k = 0; k < span.Length; k += bpp)
+                        {
+                            px.AsSpan(s, bpp).CopyTo(span[k..]);
+                        }
+                    }
+                }
+
+                if (layout.Entries is not null)
+                {
+                    line[0] = 0;
+                    expanded.CopyTo(line, 1);
+                }
+                else
+                {
+                    // Sub: runs of a repeated pixel become zeros.
+                    line[0] = 1;
+                    for (var i = 0; i < rowBytes; i++)
+                    {
+                        line[i + 1] = (byte)(expanded[i] - (i >= bpp ? expanded[i - bpp] : 0));
+                    }
+                }
+
+                z.Write(line);
+                for (var r = 1; r < scale; r++)
+                {
+                    z.Write(repeat);
+                }
+            }
+        }
+
+        using var output = new MemoryStream();
+        WriteHeader(output, outWidth, outHeight, layout);
+        WriteChunk(output, "IDAT", compressed.GetBuffer().AsSpan(0, (int)compressed.Length));
+        WriteChunk(output, "IEND", []);
+        return output.ToArray();
+    }
+
+    private sealed record Layout(byte ColorType, int Bpp, List<uint>? Entries, Dictionary<uint, int>? IndexOf);
+
+    /// <summary>Indexed when at most 256 distinct RGBA values, otherwise RGB (fully opaque) or RGBA.</summary>
+    private static Layout Analyze(RgbaImage image, bool allowIndexed)
+    {
+        var px = image.Pixels;
+        var count = image.Width * image.Height;
         if (allowIndexed)
         {
-            indexOf = [];
-            entries = [];
+            Dictionary<uint, int> indexOf = [];
+            List<uint> entries = [];
             for (var i = 0; i < count && entries.Count <= 256; i++)
             {
                 var v = Pack(px, i * 4);
@@ -35,69 +142,37 @@ public static class PngEncoder
                 }
             }
 
-            if (entries.Count > 256)
+            if (entries.Count <= 256)
             {
-                indexOf = null;
-                entries = null;
+                // Order: translucent entries first (keeps tRNS short), then stable first-seen order.
+                entries = [.. entries.OrderBy(e => (e & 0xFF) == 255 ? 1 : 0).ThenBy(e => indexOf[e])];
+                indexOf = entries.Select((e, i) => (e, i)).ToDictionary(t => t.e, t => t.i);
+                return new Layout(3, 1, entries, indexOf);
             }
         }
 
-        byte colorType;
-        int bpp;
-        byte[] raw;
-        if (entries is not null)
+        for (var i = 3; i < px.Length; i += 4)
         {
-            // Order: translucent entries first (keeps tRNS short), then stable first-seen order.
-            entries = [.. entries.OrderBy(e => (e & 0xFF) == 255 ? 1 : 0).ThenBy(e => indexOf![e])];
-            indexOf = entries.Select((e, i) => (e, i)).ToDictionary(t => t.e, t => t.i);
-            colorType = 3;
-            bpp = 1;
-            raw = new byte[count];
-            for (var i = 0; i < count; i++)
+            if (px[i] != 255)
             {
-                raw[i] = (byte)indexOf[Pack(px, i * 4)];
-            }
-        }
-        else
-        {
-            var opaque = true;
-            for (var i = 3; i < px.Length; i += 4)
-            {
-                if (px[i] != 255)
-                {
-                    opaque = false;
-                    break;
-                }
-            }
-
-            if (opaque)
-            {
-                colorType = 2;
-                bpp = 3;
-                raw = new byte[count * 3];
-                for (var i = 0; i < count; i++)
-                {
-                    raw[i * 3] = px[i * 4];
-                    raw[(i * 3) + 1] = px[(i * 4) + 1];
-                    raw[(i * 3) + 2] = px[(i * 4) + 2];
-                }
-            }
-            else
-            {
-                colorType = 6;
-                bpp = 4;
-                raw = (byte[])px.Clone();
+                return new Layout(6, 4, null, null);
             }
         }
 
+        return new Layout(2, 3, null, null);
+    }
+
+    private static void WriteHeader(Stream output, int width, int height, Layout layout)
+    {
+        output.Write(Signature);
         Span<byte> ihdr = stackalloc byte[13];
-        BinaryPrimitives.WriteInt32BigEndian(ihdr, image.Width);
-        BinaryPrimitives.WriteInt32BigEndian(ihdr[4..], image.Height);
+        BinaryPrimitives.WriteInt32BigEndian(ihdr, width);
+        BinaryPrimitives.WriteInt32BigEndian(ihdr[4..], height);
         ihdr[8] = 8;
-        ihdr[9] = colorType;
+        ihdr[9] = layout.ColorType;
         WriteChunk(output, "IHDR", ihdr);
 
-        if (entries is not null)
+        if (layout.Entries is { } entries)
         {
             var plte = new byte[entries.Count * 3];
             var alphaCount = entries.Count(e => (e & 0xFF) != 255);
@@ -120,10 +195,6 @@ public static class PngEncoder
                 WriteChunk(output, "tRNS", trns);
             }
         }
-
-        WriteChunk(output, "IDAT", Compress(Filter(raw, image.Width * bpp, image.Height, bpp, colorType == 3)));
-        WriteChunk(output, "IEND", []);
-        return output.ToArray();
     }
 
     private static uint Pack(byte[] px, int i) =>

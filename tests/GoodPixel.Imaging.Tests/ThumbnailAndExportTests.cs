@@ -101,22 +101,20 @@ public class ThumbnailAndExportTests
     }
 
     [Theory]
-    [InlineData(16, 16, 256)]
-    [InlineData(160, 160, 25)]
-    [InlineData(256, 256, 16)]
-    [InlineData(256, 100, 16)]
+    [InlineData(16, 16, 32)]
+    [InlineData(160, 160, 3)]
+    [InlineData(256, 256, 2)]
+    [InlineData(256, 100, 2)]
+    [InlineData(257, 257, 1)]
     [InlineData(5000, 4000, 1)]
-    [InlineData(4097, 1, 1)]
-    public void ExportScaleIsLargestIntegerWithin4096(int w, int h, int expected) =>
+    public void ExportScaleIsLargestIntegerWithin512(int w, int h, int expected) =>
         Assert.Equal(expected, ArtworkExporter.ExportScale(w, h));
 
     [Fact]
     public void ExportedPngDecodesToNearestUpscaledArtWithAlpha()
     {
         var puzzle = WithTransparency();
-        // Export targets external photo apps, so decode with limits large enough for a 4096-edge image.
-        var limits = FormatLimits.Default with { MaxPixels = 4096L * 4096, MaxDecodedBytes = 128L * 1024 * 1024 };
-        var decoded = PngDecoder.Decode(ArtworkExporter.ExportPng(puzzle), limits);
+        var decoded = PngDecoder.Decode(ArtworkExporter.ExportPng(puzzle));
         var scale = ArtworkExporter.ExportScale(3, 2);
         Assert.Equal(3 * scale, decoded.Width);
         Assert.Equal(2 * scale, decoded.Height);

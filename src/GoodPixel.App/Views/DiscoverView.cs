@@ -60,7 +60,14 @@ public sealed class DiscoverView : TabView
         top.Add(searchCard, 0);
         top.Add(filterHost, 1);
 
-        var chipScroll = new ScrollView { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Content = _chips };
+        // Free-scrolling (no snap points) so any number of categories fits.
+        var chipScroll = new ScrollView
+        {
+            Orientation = ScrollOrientation.Horizontal,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
+            HorizontalOptions = LayoutOptions.Fill,
+            Content = _chips,
+        };
 
         _sortLabel = Ui.Text(string.Empty, 15, bold: true);
         _sortLabel.VerticalOptions = LayoutOptions.Center;
@@ -115,7 +122,6 @@ public sealed class DiscoverView : TabView
         _list = new CollectionView
         {
             ItemsLayout = _layout,
-            Header = header,
             EmptyView = _empty,
             SelectionMode = SelectionMode.None,
             ItemTemplate = new DataTemplate(() => new PuzzleTile(OpenAsync, ActionsAsync)),
@@ -123,7 +129,12 @@ public sealed class DiscoverView : TabView
             ItemSizingStrategy = ItemSizingStrategy.MeasureAllItems,
         };
         _list.SizeChanged += (_, _) => UpdateSpan();
-        Content = _list;
+        // The header sits above the list rather than in CollectionView.Header, where the horizontal chip
+        // ScrollView was measured to its full content width and could not scroll.
+        var root = new Grid { RowDefinitions = [new(GridLength.Auto), new(GridLength.Star)] };
+        root.Add(header, 0, 0);
+        root.Add(_list, 0, 1);
+        Content = root;
         Connectivity.Current.ConnectivityChanged += (_, _) => Dispatcher.Dispatch(UpdateOffline);
         UpdateControls();
     }

@@ -7,9 +7,9 @@ namespace GoodPixel.Imaging;
 /// <summary>Crisp completed-art export: target colours only, no grid, numbers or watermark.</summary>
 public static class ArtworkExporter
 {
-    public const int TargetMaxEdge = 4096;
+    public const int TargetMaxEdge = 512;
 
-    /// <summary>Largest integer scale keeping the longest edge within 4096 (at least 1).</summary>
+    /// <summary>Largest integer scale keeping the longest edge within 512 (at least 1).</summary>
     public static int ExportScale(int width, int height)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
@@ -20,7 +20,6 @@ public static class ArtworkExporter
     public static byte[] ExportPng(PuzzleImage puzzle)
     {
         ArgumentNullException.ThrowIfNull(puzzle);
-        var art = PuzzlePackageWriter.ToRgba(puzzle);
-        return PngEncoder.Encode(ImageOps.ScaleNearest(art, ExportScale(puzzle.Width, puzzle.Height)));
+        return PngEncoder.EncodeScaled(PuzzlePackageWriter.ToRgba(puzzle), ExportScale(puzzle.Width, puzzle.Height));
     }
 }

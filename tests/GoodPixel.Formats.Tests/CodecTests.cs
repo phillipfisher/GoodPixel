@@ -46,6 +46,26 @@ public class PngTests
         Assert.Equal(img.Pixels, rgbaOnly.Pixels);
     }
 
+    [Theory]
+    [InlineData(3, 2, 5, true, 7)]
+    [InlineData(20, 20, 1000, false, 3)]
+    [InlineData(20, 20, 1000, true, 4)]
+    [InlineData(5, 4, 2, false, 1)]
+    public void EncodeScaled_decodes_to_exact_nearest_enlargement(int w, int h, int colors, bool translucent, int scale)
+    {
+        var img = Random(w, h, colors, translucent, w * 7 + colors);
+        var back = PngDecoder.Decode(PngEncoder.EncodeScaled(img, scale));
+        Assert.Equal(w * scale, back.Width);
+        Assert.Equal(h * scale, back.Height);
+        for (var y = 0; y < back.Height; y++)
+        {
+            for (var x = 0; x < back.Width; x++)
+            {
+                Assert.Equal(img.GetPixel(x / scale, y / scale), back.GetPixel(x, y));
+            }
+        }
+    }
+
     private static byte[] Chunk(string type, byte[] data)
     {
         var buf = new byte[12 + data.Length];

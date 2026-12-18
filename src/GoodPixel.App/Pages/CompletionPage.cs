@@ -21,6 +21,7 @@ public sealed class CompletionPage : AppPage
     private readonly PuzzlePackage _package;
     private readonly ConfettiView? _confetti;
     private bool _busy;
+    private Task<byte[]>? _export;
 
     public CompletionPage(PuzzlePackage package, bool celebrate)
     {
@@ -70,6 +71,7 @@ public sealed class CompletionPage : AppPage
     {
         base.OnAppearing();
         _confetti?.Start();
+        _ = ExportAsync();
     }
 
     protected override void OnDisappearing()
@@ -87,7 +89,8 @@ public sealed class CompletionPage : AppPage
         frame.HeightRequest = size;
     }
 
-    private async Task<byte[]> ExportAsync() => await Task.Run(() => ArtworkExporter.ExportPng(_package.Image));
+    // Started on first use and reused, so Save then Share encodes once.
+    private Task<byte[]> ExportAsync() => _export ??= Task.Run(() => ArtworkExporter.ExportPng(_package.Image));
 
     private async Task SaveAsync()
     {
