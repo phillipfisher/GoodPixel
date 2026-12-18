@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Upload approved images and place on the editable Good Pixel version; never delete or submit."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import struct
+import tempfile
+import time
+from urllib.parse import urlsplit
+from urllib.request import Request, build_opener
+
+spec = importlib.util.spec_from_file_location("listing", Path(__file__).with_name("app-store-listing.py"))
+listing = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(listing)
+ROOT = Path(__file__).resolve().parents[2] / "appstore"
+SCREEN = "APP_SCREENSHOT"
+HEADER = "PRODUCT_PAGE_HEADER_ASSET"
+SCREEN_CAT = "APP_SCREENSHOTS_AND_PREVIEWS"
+CREATIVE_CAT = "CREATIVE_ASSETS"
+READY = {"PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "ACCEPTED", "APPROVED"}
+
+
+def load_assets():
+    assets = []
+    for directory, dims, category in (("iphone", (1206, 2622), SCREEN_CAT), ("promo", (5244, 2950), CREATIVE_CAT)):
+        for path in sorted((ROOT / "assets" / directory).glob("*.png")):
+            content = path.read_bytes()
+            if content[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" or struct.unpack(">II", content[16:24]) != dims or content[24:26] != b"\x08\x02":
+                raise ValueError(f"Invalid RGB PNG or dimensions: {path.name}")
+            name = "GoodPixel-" + hashlib.sha256(content).hexdigest()[:24] + "-" + path.stem[:42]
+            assets.append({"path": path, "content": content, "dims": dims, "category": category, "name": name})
+    if not 1 <= sum(a["category"] == SCREEN_CAT for a in assets) <= 10 or sum(a["category"] == CREATIVE_CAT for a in assets) != 1:
+        raise ValueError("Expected 1-10 iPhone screenshots and one universal header")
+    return assets
+
+
+def relationship(kind, identifier):
+    return {"data": {"type": kind, "id": identifier}}
+
+
+def payload(kind, attrs, relationships=None, identifier=None):
+    data = {"type": kind, "attributes": attrs}
+    if relationships:
+        data["relationships"] = relationships
+    if identifier:
+        data["id"] = identifier
+    return {"data": data}
+
+
+def preflight(api, config):
+    root = "/v1/apps/" + listing.APP_ID
+    app = api.request("GET", root)["data"]
+    if app["id"] != listing.APP_ID or app["attributes"]["bundleId"] != listing.BUNDLE_ID:
+        raise ValueError("Unexpected app identity")
+    v = listing.exactly_one([v for v in api.list(root + "/appStoreVersions", **{"filter[platform]":"IOS","filter[versionString]":config["version"]})
+                             if v["attributes"]["platform"] == "IOS" and v["attributes"]["versionString"] == config["version"]], "iOS version")
+    if listing.state(v) not in listing.EDITABLE:
+        raise ValueError("App version is not editable")
+    loc = listing.exactly_one([x for x in api.list(listing.resource_path(v) + "/appStoreVersionLocalizations")
+                               if x["attributes"]["locale"] == config["locale"]], "version localization")
+    library = api.request("GET", root + "/assetLibrary")["data"]
+    ref = api.request("GET", "/v1/appAssetLibraryRefData?filter%5Bfeatures%5D=APP_STORE_VERSIONS")["data"]
+    attrs = listing.exactly_one(ref, "asset reference catalog")["attributes"]
+    return loc, library, attrs
+
+
+def targets(ref, asset):
+    dims = asset["dims"]
+    specs = {s["specId"] for s in ref["imageSpecs"]
+             if (s["dimensions"]["minWidth"], s["dimensions"]["minHeight"]) == dims
+             and (s["dimensions"]["maxWidth"], s["dimensions"]["maxHeight"]) == dims
+             and ".png" in s["fileExtensions"] and len(asset["content"]) <= s["maxFileSize"]}
+    if not specs:
+        raise ValueError(f"No Apple specification for {dims}")
+    feature = listing.exactly_one([f for f in ref["features"] if f["featureId"] == "APP_STORE_VERSIONS"], "store version feature")
+    policies = {p["placementType"]: {g: l["maxCount"] for l in p["groupLimits"] for g in l["groupIds"]} for p in feature["placementPolicies"]}
+    profiles = {p["placementProfileGroupId"]: p for p in ref["placementProfileGroups"]}
+    result = []
+    for typ in ref["placementTypes"]:
+        tid = typ["placementTypeId"]
+        if asset["category"] == SCREEN_CAT:
+            if tid != SCREEN: continue
+        elif tid != HEADER and "SEARCH_RESULT" not in tid: continue
+        if asset["category"] not in typ["acceptsAssetCategories"]: continue
+        candidates = []
+        for mapping in typ["specMappings"]:
+            group = mapping["placementGroupId"]
+            compatible = specs.intersection(mapping["specs"])
+            if not compatible or group not in policies.get(tid, {}): continue
+            if asset["category"] == SCREEN_CAT and "IPHONE_DYNAMIC_ISLAND_MEDIUM" not in group: continue
+            if asset["category"] == CREATIVE_CAT:
+                platform = profiles.get(group, {}).get("platform", "")
+                if platform and not any(x in platform for x in ("IPHONE","IPAD","IOS","UNIVERSAL","APP_STORE")): continue
+                if any(x in platform for x in ("MAC","TV","VISION","WATCH")): continue
+            candidates.append((tid, group, compatible, policies[tid][group]))
+        if asset["category"] == SCREEN_CAT and len(candidates) != 1:
+            raise ValueError("Apple medium iPhone placement is ambiguous or missing")
+        result.extend(candidates)
+    if not result or (asset["category"] == CREATIVE_CAT and not any(t[0] == HEADER for t in result)):
+        raise ValueError("No compatible Apple placement")
+    return result
+
+
+def upload_parts(content, operations):
+    if not operations: raise ValueError("Missing upload operations")
+    ranges = sorted((o["offset"], o["length"]) for o in operations)
+    end = 0
+    for offset, length in ranges:
+        if offset != end or length <= 0: raise ValueError("Invalid upload ranges")
+        end += length
+    if end != len(content): raise ValueError("Upload ranges do not cover exact bytes")
+    opener = build_opener(listing.NoRedirect())
+    for op in operations:
+        u = urlsplit(op["url"])
+        if u.scheme != "https" or not u.hostname or not u.hostname.endswith(".apple.com") or u.username or u.password or op["method"] != "PUT":
+            raise ValueError("Unexpected Apple upload endpoint")
+        headers = {h["name"]: h["value"] for h in op["requestHeaders"]}
+        if any(k.lower() in ("authorization","cookie") for k in headers): raise ValueError("Unexpected upload auth header")
+        try:
+            with opener.open(Request(op["url"], data=content[op["offset"]:op["offset"]+op["length"]], headers=headers, method="PUT"),timeout=60) as resp:
+                if not 200 <= resp.status < 300: raise RuntimeError("Upload did not succeed")
+        except Exception:
+            raise RuntimeError("Apple asset byte upload failed; retry after inspecting reservation") from None
+
+
+def get_image(api, library, asset, existing):
+    matches = [x for x in existing if x["attributes"].get("referenceName") == asset["name"]]
+    if len(matches) > 1: raise ValueError("Duplicate matching Apple assets")
+    if matches:
+        image = api.request("GET", listing.resource_path(matches[0]))["data"]
+        a = image["attributes"]
+        if a["fileSize"] != len(asset["content"]) or a["category"] != asset["category"]: raise ValueError("Existing asset differs")
+    else:
+        image = api.request("POST","/v1/appAssetLibraryImages",payload("appAssetLibraryImages",
+                    {"fileName":asset["path"].name,"fileSize":len(asset["content"]),"category":asset["category"],"referenceName":asset["name"]},
+                    {"assetLibrary":relationship("appAssetLibraries",library["id"])}))["data"]
+    if image["attributes"]["state"] == "AWAITING_UPLOAD":
+        upload_parts(asset["content"], image["attributes"]["uploadOperations"])
+        api.request("PATCH",listing.resource_path(image),payload("appAssetLibraryImages",{"uploaded":True},identifier=image["id"]))
+    return image
+
+
+def wait_ready(api, image, asset, allowed):
+    until = time.monotonic() + 240
+    while time.monotonic() < until:
+        image = api.request("GET",listing.resource_path(image))["data"]
+        a = image["attributes"]
+        if a["state"] in READY:
+            if a.get("specId") not in allowed: raise ValueError("Apple processed image into an unexpected specification")
+            print("Processed:", asset["path"].name, flush=True)
+            return image
+        if a["state"] not in {"UPLOAD_COMPLETE","AWAITING_UPLOAD"}: raise ValueError(f"Asset processing state {a['state']}: {asset['path'].name}")
+        time.sleep(5)
+    raise RuntimeError("Apple processing pending; rerun to resume without duplicating")
+
+
+def placements(api, loc, typ, group):
+    return api.list(listing.resource_path(loc)+"/placements", **{"filter[placementType]":typ,"filter[placementGroup]":group,"sort":"placementGroupPosition","include":"image"})
+
+
+def image_id(p):
+    return p.get("relationships",{}).get("image",{}).get("data",{}).get("id")
+
+
+def sync(api, config, assets, apply):
+    loc, library, ref = preflight(api,config)
+    groups = {}
+    by_asset = {}
+    for asset in assets:
+        ts = targets(ref,asset)
+        by_asset[asset["name"]] = ts
+        for typ,group,_,limit in ts:
+            g=groups.setdefault((typ,group),{"limit":limit,"assets":[]})
+            g["assets"].append(asset)
+            if len(g["assets"]) > limit: raise ValueError("Apple placement limit exceeded")
+    existing = api.list(listing.resource_path(library)+"/images")
+    by_id = {x["id"]:x["attributes"].get("referenceName") for x in existing}
+    # All target slots checked before mutation. Never replace or delete unrecognized media.
+    for (typ,group),g in groups.items():
+        g["current"]=placements(api,loc,typ,group)
+        desired={a["name"] for a in g["assets"]}
+        if any(by_id.get(image_id(p)) not in desired for p in g["current"]):
+            raise ValueError(f"Unmanaged media in {typ}/{group}; will not overwrite")
+        if len(g["current"]) > g["limit"]: raise ValueError("Unexpected existing placement count")
+        print(f"{typ}/{group}: {len(g['assets'])} desired, {len(g['current'])} existing",flush=True)
+    if not apply:
+        print("Read-only asset preview; no upload or placement")
+        return
+    images = {a["name"]:get_image(api,library,a,existing) for a in assets}
+    for a in assets:
+        allowed = set.intersection(*(set(t[2]) for t in by_asset[a["name"]]))
+        images[a["name"]] = wait_ready(api,images[a["name"]],a,allowed)
+    for (typ,group),g in groups.items():
+        current = placements(api,loc,typ,group)
+        p_by_img = {image_id(p):p["id"] for p in current}
+        if len(p_by_img)!=len(current) or set(p_by_img)-{images[a["name"]]["id"] for a in g["assets"]}: raise ValueError("Placement state changed unexpectedly")
+        order = []
+        for a in g["assets"]:
+            image=images[a["name"]]
+            if image["id"] not in p_by_img:
+                p=api.request("POST","/v1/appAssetLibraryPlacements",payload("appAssetLibraryPlacements",
+                    {"placementType":typ,"placementGroup":group},{"image":relationship("appAssetLibraryImages",image["id"]),"appStoreVersionLocalization":relationship("appStoreVersionLocalizations",loc["id"])}))["data"]
+                p_by_img[image["id"]]=p["id"]
+            order.append(p_by_img[image["id"]])
+        if len(order)>1 and [p["id"] for p in placements(api,loc,typ,group)] != order:
+            api.request("POST","/v1/appAssetLibraryPlacementOrderingRequests",payload("appAssetLibraryPlacementOrderingRequests",
+                {"placementGroup":group},{"orderedPlacements":{"data":[{"type":"appAssetLibraryPlacements","id":p} for p in order]},"appStoreVersionLocalization":relationship("appStoreVersionLocalizations",loc["id"])}))
+        actual=placements(api,loc,typ,group)
+        if [p["id"] for p in actual]!=order: raise RuntimeError("Placement verification failed")
+        print(f"Verified {len(actual)} placements: {typ}/{group}",flush=True)
+    print("All requested media placements verified. No review or release submitted.")
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument("mode",choices=["validate","preview","apply"]);args=p.parse_args()
+    assets=load_assets()
+    config=listing.validate(json.loads((ROOT/"listing.json").read_text()))
+    if args.mode=="validate":
+        print(f"Validated {len(assets)} RGB PNG assets.");return
+    with tempfile.TemporaryDirectory() as d:
+        k=Path(d)/"AuthKey.p8";k.write_text(os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].replace("\r","").strip()+"\n");k.chmod(0o600)
+        sync(listing.Apple(os.environ["APP_STORE_CONNECT_ISSUER_ID"],os.environ["APP_STORE_CONNECT_KEY_ID"],k),config,assets,args.mode=="apply")
+
+
+if __name__=="__main__":
+    try: main()
+    except (ValueError,RuntimeError,OSError,KeyError) as e: raise SystemExit(f"Asset sync failed: {e}") from None

@@ -5,19 +5,25 @@ on:
     branches: [main]
     paths:
       - 'appstore/listing.json'
+      - 'appstore/assets/**'
+      - '.github/scripts/app-store-assets.py'
+      - '.github/scripts/test-app-store-assets.py'
       - '.github/scripts/app-store-listing.py'
       - '.github/scripts/test-app-store-listing.py'
       - '.github/workflows/app-store-listing.yml'
   pull_request:
     paths:
       - 'appstore/listing.json'
+      - 'appstore/assets/**'
+      - '.github/scripts/app-store-assets.py'
+      - '.github/scripts/test-app-store-assets.py'
       - '.github/scripts/app-store-listing.py'
       - '.github/scripts/test-app-store-listing.py'
       - '.github/workflows/app-store-listing.yml'
   workflow_dispatch:
     inputs:
       apply_changes:
-        description: 'Apply metadata changes (unchecked = read-only Apple preview)'
+        description: 'Apply metadata and media changes (unchecked = read-only Apple preview)'
         type: boolean
         required: true
         default: false
@@ -40,13 +46,15 @@ jobs:
           persist-credentials: false
       - run: python3 .github/scripts/app-store-listing.py validate
       - run: python3 .github/scripts/test-app-store-listing.py
+      - run: python3 .github/scripts/app-store-assets.py validate
+      - run: python3 .github/scripts/test-app-store-assets.py
 
   sync:
     name: Synchronize editable listing on Apple
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -62,6 +70,8 @@ jobs:
           set -euo pipefail
           if [[ "$APPLY_CHANGES" == "true" ]]; then
             python3 .github/scripts/app-store-listing.py apply
+            python3 .github/scripts/app-store-assets.py apply
           else
             python3 .github/scripts/app-store-listing.py preview
+            python3 .github/scripts/app-store-assets.py preview
           fi
