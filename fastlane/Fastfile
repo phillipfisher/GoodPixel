@@ -1,0 +1,50 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Submit an explicitly selected, processed TestFlight build; never publish automatically"
+  lane :submit_review do
+    version = ENV.fetch("REVIEW_VERSION")
+    build = ENV.fetch("REVIEW_BUILD")
+    UI.user_error!("Invalid marketing version") unless version.match?(/\A[0-9]+\.[0-9]+\.[0-9]+\z/)
+    UI.user_error!("Invalid build number") unless build.match?(/\A[0-9]+(?:\.[0-9]+){0,2}\z/)
+
+    key = app_store_connect_api_key(
+      key_id: ENV.fetch("APP_STORE_CONNECT_KEY_ID"),
+      issuer_id: ENV.fetch("APP_STORE_CONNECT_ISSUER_ID"),
+      key_content: ENV.fetch("APP_STORE_CONNECT_PRIVATE_KEY"),
+      in_house: false
+    )
+    app = Spaceship::ConnectAPI::App.find("com.phillipfisher.goodpixel")
+    UI.user_error!("Good Pixel was not found in App Store Connect") unless app
+    platform = Spaceship::ConnectAPI::Platform::IOS
+    editable = app.get_edit_app_store_version(platform: platform)
+    UI.user_error!("Prepare version #{version} in App Store Connect first") unless editable && editable.version_string == version
+
+    matches = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version,
+                                               build_number: build, platform: platform)
+    UI.user_error!("Expected one processed, valid build #{version} (#{build})") unless
+      matches.size == 1 && matches.first.processing_state == "VALID" && !matches.first.expired
+
+    # deliver skips metadata entirely when skip_metadata is true, so enforce manual release
+    # explicitly on the existing version rather than relying on automatic_release: false alone.
+    editable.update(attributes: { releaseType: "MANUAL" }) unless editable.release_type == "MANUAL"
+    checked = app.get_edit_app_store_version(platform: platform)
+    UI.user_error!("Could not verify manual release on the requested version") unless
+      checked && checked.version_string == version && checked.release_type == "MANUAL"
+
+    deliver(
+      api_key: key,
+      app_identifier: "com.phillipfisher.goodpixel",
+      app_version: version,
+      build_number: build,
+      skip_app_version_update: true,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: true,
+      automatic_release: false,
+      precheck_include_in_app_purchases: false,
+      force: true
+    )
+  end
+end

@@ -1,0 +1,59 @@
+name: iOS Submit to App Store Review
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Marketing version already prepared in App Store Connect (e.g. 1.0.0)'
+        required: true
+        type: string
+      build_number:
+        description: 'Exact tested TestFlight build number (e.g. 1.1)'
+        required: true
+        type: string
+      confirm_review:
+        description: 'Submit this tested build to Apple for review; release manually later'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-app-store-review
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_review
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+        with:
+          ruby-version: '3.3'
+      - name: Install fastlane
+        run: gem install fastlane --version 2.241.2 --no-document
+      - name: Submit exact processed build for review
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          REVIEW_VERSION: ${{ inputs.version }}
+          REVIEW_BUILD: ${{ inputs.build_number }}
+          FASTLANE_SKIP_UPDATE_CHECK: 'true'
+          FASTLANE_OPT_OUT_USAGE: 'true'
+          FASTLANE_HIDE_CHANGELOG: 'true'
+          FASTLANE_DISABLE_COLORS: 'true'
+        run: fastlane ios submit_review
+      - name: Report submission
+        env:
+          REVIEW_VERSION: ${{ inputs.version }}
+          REVIEW_BUILD: ${{ inputs.build_number }}
+        run: |
+          printf 'Submitted Good Pixel %s (%s) for Apple review. Manual release after approval.\n' \
+            "$REVIEW_VERSION" "$REVIEW_BUILD" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,141 @@
+name: iOS TestFlight
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'src/GoodPixel.App/**'
+      - 'src/GoodPixel.Core/**'
+      - 'src/GoodPixel.Formats/**'
+      - 'src/GoodPixel.Storage/**'
+      - 'src/GoodPixel.Imaging/**'
+      - 'src/GoodPixel.Content/**'
+      - 'assets/puzzles/**'
+      - 'tests/**'
+      - 'global.json'
+      - 'Directory.*.props'
+      - 'Directory.*.targets'
+      - '.github/workflows/ios-testflight.yml'
+      - '.github/scripts/ios-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  APP_BUNDLE_ID: com.phillipfisher.goodpixel
+  APPLE_TEAM_ID: 567HC2Y925
+
+jobs:
+  tests:
+    name: Release source and library tests
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify publication source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main
+          python3 .github/scripts/ios-version.py
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - name: Test libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in tests/*/*.Tests.csproj; do
+            echo "::group::$p"
+            dotnet test "$p" -c Release
+            echo "::endgroup::"
+          done
+
+  upload:
+    name: Sign and upload iOS device build
+    needs: tests
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - name: Select build version
+        run: python3 .github/scripts/ios-version.py
+      - name: Install MAUI workloads
+        run: dotnet workload install maui-ios maui-android
+      - name: Select matching Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          IOS=$(ls -d "$DOTNET_ROOT"/packs/Microsoft.iOS.Sdk.net11.0_* 2>/dev/null | sed 's/.*_//' | sort -V | tail -n 1)
+          XC="/Applications/Xcode_${IOS}.app"
+          if [ -z "$IOS" ] || [ ! -d "$XC" ]; then
+            echo "::error::iOS workload $IOS needs $XC, which this runner does not have."
+            ls -d /Applications/Xcode*.app || true
+            exit 1
+          fi
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+      - name: Import and verify signing assets
+        shell: bash
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+        run: bash .github/scripts/ios-signing.sh
+      - name: Publish signed device IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet publish src/GoodPixel.App/GoodPixel.App.csproj -f net11.0-ios -c Release \
+            -p:RuntimeIdentifier=ios-arm64 \
+            -p:ArchiveOnBuild=true -p:BuildIpa=true \
+            "-p:ApplicationVersion=$APP_BUILD_NUMBER" \
+            "-p:CodesignKey=$SIGNING_IDENTITY" \
+            "-p:CodesignProvision=$PROFILE_UUID" \
+            "-p:CodesignKeychain=$RUNNER_TEMP/goodpixel-signing/signing.keychain-db"
+          python3 .github/scripts/ios-verify-ipa.py
+      - name: Save signed IPA
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: goodpixel-ios-${{ env.APP_VERSION }}-${{ env.APP_BUILD_NUMBER }}
+          path: artifacts/ios/GoodPixel.ipa
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload to App Store Connect (TestFlight)
+        shell: bash
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: bash .github/scripts/ios-upload.sh
+      - name: Report delivery
+        run: |
+          {
+            echo "## Good Pixel iOS delivery"
+            echo "- Version: $APP_VERSION"
+            echo "- Build: $APP_BUILD_NUMBER"
+            echo "- App Store Connect accepted the upload. Apple processing and TestFlight tester assignment are separate."
+            echo "- [App Store Connect](https://appstoreconnect.apple.com/apps)"
+            echo "- Nothing was submitted for public review or released."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove signing assets
+        if: always()
+        shell: bash
+        run: bash .github/scripts/ios-cleanup.sh

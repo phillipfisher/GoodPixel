@@ -56,13 +56,14 @@ Entitlements and permissions: `NSPhotoLibraryAddUsageDescription` only (add-only
 `.github/workflows/ci.yml`:
 - **libraries** (ubuntu): runs every test project.
 - **android** (ubuntu): unsigned/debug-signed Release APK+AAB, uploaded as an artifact.
-- **ios** (`xcode-27` hosted image; Xcode 27 is a separate image, not part of `macos-26`): installs the iOS workload, selects the Xcode matching the installed `Microsoft.iOS.Sdk.net11.0_<xcode>` pack (27.3 as of 2026-12-18) and builds a Debug simulator app. Required to pass. Signing and archiving remain on the owner's Mac.
+- **ios** (`xcode-27` hosted image; Xcode 27 is a separate image, not part of `macos-26`): installs the iOS workload, selects the Xcode matching the installed `Microsoft.iOS.Sdk.net11.0_<xcode>` pack (27.3 as of 2026-12-18) and builds a Debug simulator app. Required to pass. This unsigned simulator job remains independent of signed releases.
 
-CI never signs or publishes.
+The regular CI workflow never signs or publishes. The separate [iOS release automation](IOS-RELEASE.md) signs device builds and uploads to TestFlight from trusted main/tag events.
 
 ## Release checklist
-1. Bump `ApplicationDisplayVersion`/`ApplicationVersion` in `src/GoodPixel.App/GoodPixel.App.csproj`.
+1. Bump `ApplicationDisplayVersion` when preparing a new App Store version in `src/GoodPixel.App/GoodPixel.App.csproj`. The iOS CI workflow derives unique build numbers automatically; the project default `ApplicationVersion` remains for local builds.
 2. Run the library tests, then the Android Release publish and the iOS archive (on a Mac).
 3. Clean-install and upgrade-install on a physical iPhone, iPad and Android phone. Check Play gestures, audio non-interference with a podcast playing, Save to Photos, Share, Backup/Restore, and open a `.goodpixel` file from another app.
-4. Sign with the owner's credentials (see above). Upload manually; this project does not automate store submission.
+4. Use the signed [iOS TestFlight workflow](IOS-RELEASE.md), test the specific processed build, and explicitly dispatch the App Store review workflow only when the listing and build are ready.
 5. Store listing: name "Good Pixel"; category Games › Puzzle; free; no ads or in-app purchases; data collection "None" (see `PRIVACY.md`). Take screenshots from the actual app.
+
