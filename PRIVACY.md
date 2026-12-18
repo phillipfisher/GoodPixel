@@ -37,4 +37,7 @@ Good Pixel is designed for all ages. It collects no personal information from an
 Delete puzzles in My Artwork or Settings → Manage Storage, or uninstall the app to remove all of its data. Files you exported yourself are not affected.
 
 ## 7. Changes
-Changes to this policy are published with the Good Pixel source code in this file.
+Changes to this policy are published with the Good Pixel source code in this file and on the [public privacy policy](https://phillipfisher.github.io/GoodPixel.Website/privacy/).
+
+## 8. Contact
+For support, privacy questions or requests about information you have voluntarily shared for support, email [admin@sournerd.com](mailto:admin@sournerd.com) or visit the [Good Pixel support page](https://phillipfisher.github.io/GoodPixel.Website/support/). Information you voluntarily provide by email is used to respond to and investigate your request.
