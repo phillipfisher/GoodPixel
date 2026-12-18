@@ -115,8 +115,9 @@ jobs:
       - name: Select the Xcode the iOS workload was built for
         # Each .NET for iOS release targets one Xcode major.minor (e.g. 27.2.x -> Xcode 27.2).
         run: |
-          dotnet workload list
-          IOS=$(dotnet workload list | awk '$1=="ios"{print $2}' | cut -d/ -f1 | cut -d. -f1,2)
+          # The pack folder name carries the Xcode version: packs/Microsoft.iOS.Sdk.net11.0_<xcode>.
+          ls -d "$DOTNET_ROOT"/packs/Microsoft.iOS.Sdk.net11.0_* || true
+          IOS=$(ls -d "$DOTNET_ROOT"/packs/Microsoft.iOS.Sdk.net11.0_* 2>/dev/null | sed 's/.*_//' | sort -V | tail -n 1)
           XC="/Applications/Xcode_${IOS}.app"
           ls -d /Applications/Xcode*.app || true
           if [ -z "$IOS" ] || [ ! -d "$XC" ]; then echo "::error::iOS workload $IOS needs $XC, which this runner image does not have."; exit 1; fi
