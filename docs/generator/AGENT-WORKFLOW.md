@@ -2,7 +2,7 @@
 
 This workflow is for AI agents (or people) who add puzzles to `GoodPixel.Content`. It needs only the
 `goodpixel` CLI, `git` and, for the final step, an authenticated `gh`. It never publishes on its own: a human
-reviews and merges the draft pull request.
+reviews and merges the regular pull request.
 
 ## Ground rules
 
@@ -44,7 +44,7 @@ goodpixel duplicates staged --against content/puzzles --json > duplicates-report
 goodpixel stage staged --repo-dir content --dry-run --json
 goodpixel stage staged --repo-dir content --json
 
-# 7. Open a draft PR (only when you are authorised: `gh auth status` succeeds and the owner asked for it)
+# 7. Open a regular PR (only when you are authorised: `gh auth status` succeeds and the owner asked for it)
 goodpixel submit --repo-dir content --branch content/$(date +%Y-%m-%d)-batch \
   --title "Add N new puzzles" --body "Provenance and review notes ..." --dry-run --json
 goodpixel submit --repo-dir content --branch content/$(date +%Y-%m-%d)-batch \
@@ -75,7 +75,7 @@ Do not retry `submit` blindly: check whether the branch or PR already exists. If
 > 4. Look at every preview. Remove weak, noisy or near-duplicate puzzles and fix failures. Keep only puzzles you
 >    would be proud to ship.
 > 5. `goodpixel stage --dry-run`, then `goodpixel stage`. If and only if I have authorised publishing for this
->    run, `goodpixel submit` to open a **draft** PR (never merge).
+>    run, `goodpixel submit` to open a **ready-for-review** PR (never merge).
 > 6. Report:
 >    * Candidates generated, accepted and rejected, with reasons.
 >    * Actual counts per difficulty and category from the JSON results.

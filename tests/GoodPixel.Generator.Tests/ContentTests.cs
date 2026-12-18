@@ -280,8 +280,8 @@ public class SubmitServiceTests
             Assert.Equal("goodpixel/content", result.Repository);
             Assert.Equal([rel], result.Paths);
             Assert.Equal(["notes.txt"], result.IgnoredChanges);
-            Assert.Contains(result.Commands, c => c.StartsWith("gh pr create --draft", StringComparison.Ordinal));
-            Assert.DoesNotContain(result.Commands, c => c.Contains("merge", StringComparison.Ordinal));
+            Assert.Contains(result.Commands, c => c.StartsWith("gh pr create --repo", StringComparison.Ordinal));
+            Assert.DoesNotContain(result.Commands, c => c.Contains("merge", StringComparison.Ordinal) || c.Contains("--draft", StringComparison.Ordinal));
             Assert.Equal(["git remote get-url origin", "git status --porcelain=v1 --untracked-files=all"], runner.Calls);
         }
     }
@@ -304,7 +304,7 @@ public class SubmitServiceTests
     }
 
     [Fact]
-    public async Task Success_pushes_branch_and_opens_draft_pull_request_only()
+    public async Task Success_pushes_branch_and_opens_regular_pull_request_only()
     {
         var (fx, rel) = await RepoWithNewPackageAsync();
         using (fx)
@@ -318,14 +318,14 @@ public class SubmitServiceTests
             Assert.Equal("git switch -c content/2026-12-winter", runner.Calls[2]);
             Assert.Contains(runner.Calls, c => c == "git push -u origin content/2026-12-winter");
             var gh = Assert.Single(runner.Calls, c => c.StartsWith("gh ", StringComparison.Ordinal));
-            Assert.StartsWith("gh pr create --draft --repo goodpixel/content --base main --head content/2026-12-winter", gh, StringComparison.Ordinal);
+            Assert.StartsWith("gh pr create --repo goodpixel/content --base main --head content/2026-12-winter", gh, StringComparison.Ordinal);
             Assert.Equal(gh, runner.Calls[^1]);
-            Assert.DoesNotContain(runner.Calls, c => c.Contains("merge", StringComparison.Ordinal) || c.Contains("--force", StringComparison.Ordinal));
+            Assert.DoesNotContain(runner.Calls, c => c.Contains("merge", StringComparison.Ordinal) || c.Contains("--force", StringComparison.Ordinal) || c.Contains("--draft", StringComparison.Ordinal));
         }
     }
 
     [Fact]
-    public async Task Attach_previews_renders_exact_package_and_preserves_draft_only()
+    public async Task Attach_previews_renders_exact_package_and_opens_regular_pull_request_only()
     {
         var (fx, rel) = await RepoWithNewPackageAsync();
         using (fx)
@@ -339,7 +339,8 @@ public class SubmitServiceTests
             var png = Assert.Single(runner.AttachmentBytes);
             Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, png[..8]);
             Assert.Equal([rel], result.Paths);
-            Assert.Contains(runner.Calls, c => c.StartsWith("gh pr create --draft", StringComparison.Ordinal) && c.Contains("--attach", StringComparison.Ordinal));
+            Assert.Contains(runner.Calls, c => c.StartsWith("gh pr create --repo", StringComparison.Ordinal) && c.Contains("--attach", StringComparison.Ordinal));
+            Assert.DoesNotContain(runner.Calls, c => c.Contains("--draft", StringComparison.Ordinal) || c.Contains("gh pr merge", StringComparison.Ordinal));
         }
     }
 

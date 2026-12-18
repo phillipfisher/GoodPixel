@@ -23,7 +23,7 @@ public sealed record SubmitOptions
 
     public bool DryRun { get; init; }
 
-    /// <summary>Render the submitted packages and attach their solutions to the draft PR using a recent gh.</summary>
+    /// <summary>Render the submitted packages and attach their solutions to the review PR using a recent gh.</summary>
     public bool AttachPreviews { get; init; }
 }
 
@@ -48,7 +48,7 @@ public sealed record SubmitResult
 
 /// <summary>
 /// Creates a review branch, commits only new validated package files (and withdrawn.json), pushes and opens a
-/// <b>draft</b> pull request with <c>gh</c>. Never merges, never force-pushes, never stores or passes credentials
+/// regular, ready-for-review pull request with <c>gh</c>. Never merges, never force-pushes, never stores or passes credentials
 /// (git/gh use the user's existing authentication; prompts are disabled).
 /// </summary>
 public sealed partial class SubmitService
@@ -146,7 +146,7 @@ public sealed partial class SubmitService
             $"git add -- {string.Join(' ', intended)}",
             $"git commit -m \"{options.Title}\"",
             $"git push -u {options.Remote} {options.Branch}",
-            $"gh pr create --draft --repo {repo} --base {options.Base} --head {options.Branch}" +
+            $"gh pr create --repo {repo} --base {options.Base} --head {options.Branch}" +
                 (addedPackages.Count > 0 ? $" --body-file <gallery.md> --attach <solution.png> (×{addedPackages.Count})" : string.Empty),
         };
 
@@ -173,7 +173,7 @@ public sealed partial class SubmitService
         await Git(root, ["add", "--", .. intended], ct).ConfigureAwait(false);
         await Git(root, ["commit", "-m", options.Title, "--", .. intended], ct).ConfigureAwait(false);
         await Git(root, ["push", "-u", options.Remote, options.Branch], ct).ConfigureAwait(false);
-        List<string> prArgs = ["pr", "create", "--draft", "--repo", repo, "--base", options.Base, "--head", options.Branch, "--title", options.Title];
+        List<string> prArgs = ["pr", "create", "--repo", repo, "--base", options.Base, "--head", options.Branch, "--title", options.Title];
         if (gallery is null)
         {
             prArgs.AddRange(["--body", options.Body]);

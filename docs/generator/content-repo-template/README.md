@@ -58,7 +58,7 @@ goodpixel stage ./staged --repo-dir ./GoodPixel.Content
 goodpixel submit --repo-dir ./GoodPixel.Content --branch content/2027-01-winter --title "Add winter puzzles"
 ```
 
-`submit` opens a **draft** pull request and never merges.
+`submit` opens a **ready-for-review** pull request and never merges.
 
 ## Review checklist (human reviewer)
 
