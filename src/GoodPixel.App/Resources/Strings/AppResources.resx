@@ -1005,4 +1005,13 @@ Already up to date: {2}</value>
   <data name="YesterdayAt" xml:space="preserve">
     <value>Yesterday, {0}</value>
   </data>
+  <data name="ContactSupport" xml:space="preserve">
+    <value>Contact support</value>
+  </data>
+  <data name="ViewPrivacyPolicy" xml:space="preserve">
+    <value>View privacy policy online</value>
+  </data>
+  <data name="WebsiteUnavailable" xml:space="preserve">
+    <value>Couldn't open website</value>
+  </data>
 </root>

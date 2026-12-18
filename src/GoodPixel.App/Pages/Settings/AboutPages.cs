@@ -1,12 +1,16 @@
 using GoodPixel.App.Controls;
 using GoodPixel.App.Infrastructure;
 using GoodPixel.App.Resources.Strings;
+using Microsoft.Maui.ApplicationModel;
 
 namespace GoodPixel.App.Pages;
 
 /// <summary>About: logo, version, free/no ads/no accounts, credits, open format, licenses and privacy.</summary>
 public sealed class AboutPage : SubPage
 {
+    internal const string SupportEmail = "admin@sournerd.com";
+    internal const string Website = "https://phillipfisher.github.io/GoodPixel.Website/";
+
     public AboutPage()
         : base(AppResources.TabSettings)
     {
@@ -33,9 +37,19 @@ public sealed class AboutPage : SubPage
         Add(Ui.RowsCard(
             Ui.Row(Icons.File, AppResources.OpenPuzzleFormat, onTap: () => Nav.PushAsync(InfoPages.Format())),
             Ui.Row(Icons.Code, AppResources.OpenSourceLicenses, onTap: () => Nav.PushAsync(InfoPages.Licenses())),
-            Ui.Row(Icons.Shield, AppResources.Privacy, onTap: () => Nav.PushAsync(InfoPages.Privacy()))));
+            Ui.Row(Icons.Shield, AppResources.Privacy, onTap: () => Nav.PushAsync(InfoPages.Privacy())),
+            Ui.Row(Icons.Info, AppResources.ContactSupport, SupportEmail, onTap: () => OpenWebsiteAsync(this, "support/"))));
         Add(Section(AppResources.Credits, AppResources.CreditsText));
         Add(Ui.InfoNote(Icons.Image, AppResources.AboutPhotosNote));
+    }
+
+    internal static async Task OpenWebsiteAsync(Page page, string path)
+    {
+        var url = Website + path;
+        if (!await Launcher.Default.TryOpenAsync(new Uri(url)))
+        {
+            await page.DisplayAlertAsync(AppResources.WebsiteUnavailable, url, AppResources.Ok);
+        }
     }
 
     internal static View Section(string heading, string text)
@@ -49,15 +63,21 @@ public sealed class AboutPage : SubPage
 /// <summary>Read-only text pages (privacy, open format, licenses) built from localized sections.</summary>
 public static class InfoPages
 {
-    public static SubPage Privacy() => Build(AppResources.Privacy, AppResources.PrivacyPageSubtitle, Icons.Shield,
-    [
-        (AppResources.PrivacySection1, AppResources.PrivacyText1),
-        (AppResources.PrivacySection2, AppResources.PrivacyText2),
-        (AppResources.PrivacySection3, AppResources.PrivacyText3),
-        (AppResources.PrivacySection4, AppResources.PrivacyText4),
-        (AppResources.PrivacySection5, AppResources.PrivacyText5),
-        (AppResources.PrivacySection6, AppResources.PrivacyText6),
-    ]);
+    public static SubPage Privacy()
+    {
+        var page = Build(AppResources.Privacy, AppResources.PrivacyPageSubtitle, Icons.Shield,
+        [
+            (AppResources.PrivacySection1, AppResources.PrivacyText1),
+            (AppResources.PrivacySection2, AppResources.PrivacyText2),
+            (AppResources.PrivacySection3, AppResources.PrivacyText3),
+            (AppResources.PrivacySection4, AppResources.PrivacyText4),
+            (AppResources.PrivacySection5, AppResources.PrivacyText5),
+            (AppResources.PrivacySection6, AppResources.PrivacyText6),
+        ]);
+        page.Add(AboutPage.Section(AppResources.ContactSupport, AboutPage.SupportEmail));
+        page.Add(Ui.RowsCard(Ui.Row(Icons.Shield, AppResources.ViewPrivacyPolicy, onTap: () => AboutPage.OpenWebsiteAsync(page, "privacy/"))));
+        return page;
+    }
 
     public static SubPage Format() => Build(AppResources.OpenPuzzleFormat, AppResources.FormatPageSubtitle, Icons.File,
     [
