@@ -58,6 +58,7 @@ App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzz
 - Palette paging follows the finger and snaps to the nearest page (or the next page on a flick), like iPhone home-screen pages. Implemented as a native `CarouselView`; on Android a listener also settles slow drags. Verified on the Android emulator, including rotation; iOS compile-checked only.
 - Fixed garbled characters in the storage list separator ("•").
 - App ID changed to `com.sournerd.goodpixel` (publishing under Sour Nerd, 2026-12-17); iOS document type IDs follow it (`com.sournerd.goodpixel.puzzle` / `.backup`).
+- First run on a physical iPhone (iPhone 17, iOS 27.2.1, Debug, free provisioning) crashed at launch: `SceneDelegate.WillConnect` iterated `UrlContexts`, which iOS passes as nil on a normal launch. Fixed by null-guarding it (and `OpenUrl`). Awaiting the owner's re-run on device.
 
 ## Known deviations from the design boards (written spec wins)
 - Accessibility rows are informational (no chevrons) because they reflect system settings.
