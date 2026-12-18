@@ -64,7 +64,7 @@ The owner abandoned Arweave (2026-12-18). Official puzzles will be hosted in a p
 | `submit` (branch, commit, draft PR via `gh`) | 🟡 | Dry run verified only. The agent did not create a live repository or PR. It allows only `--allow-repo` (default `phillipfisher/GoodPixel.Content`), opens draft PRs only and never merges. |
 | Content repo template + CI (`docs/generator/content-repo-template/`) | 🟡 | `check-content` passes on the template. The GitHub Actions workflow itself has not run, because the repository does not exist yet. |
 | Samples (`docs/generator/samples/`) | ✅ | Five original procedural artworks, five packages (one per difficulty) and 20 previews. Rebuilt byte-for-byte from `batch.json`. |
-| Generator CI (`.github/workflows/ci.yml` job `generator`) | 🟡 | ubuntu, windows and macos matrix: tests, pack, tool install and smoke. Written but not yet observed running on GitHub. |
+| Generator CI (`.github/workflows/ci.yml` job `generator`) | ✅ | ubuntu, windows and macos matrix: tests, pack, tool install and smoke. All three passed on GitHub Actions run 50243384644 (2026-12-18). |
 | App switched from Arweave to GitHub discovery | ⛔ (not started) | Per the brief, app networking is a separate integration. The app still contains the Arweave sync, disabled because no publisher is configured, so it makes no network requests. The hand-off design is `docs/generator/APP-INTEGRATION.md`: Trees API at a pinned commit, raw blobs, and `withdrawn.json` fed to the existing notice reconciler. `PRIVACY.md` must be updated with that change. |
 
 Assumptions made without the owner (please confirm):
@@ -76,7 +76,7 @@ Assumptions made without the owner (please confirm):
 
 Gaps:
 - No live GitHub repository, PR or Actions run has been exercised.
-- macOS and Linux are covered only by the new CI matrix, not run locally.
+- macOS and Linux are verified only through the CI matrix, not run locally.
 - The game's ZIP reader accepts trailing bytes after the archive (pre-existing leniency, seen during tamper testing). The content check still flags any modified package via git.
 ## Gate decisions (owner, 2026-12-15)
 App ID `com.sournerd.goodpixel`; iOS 15+, Android API 26+; five bundled cow puzzles only; optional creation title (owner-approved deviation); default difficulty thresholds and limits; `.goodpixelbackup` (restore also accepts `.zip`); restore-settings checkbox on by default; revoke also deletes progress; 10 confirmations; metadata-only over cellular; icon concept 1; no support contact or policy URL yet; commits to `main`.
