@@ -33,9 +33,13 @@ public sealed class App : Application
         nav.Themed(VisualElement.BackgroundColorProperty, Theme.Background);
         var window = new Window(nav) { Title = "Good Pixel" };
 #if IOS
-        // Owner decision: back is only the toolbar button (and Android's system back), never the iOS edge swipe.
+        // Owner decision: back is only the toolbar button (and Android's system back), never an iOS swipe.
         nav.HandlerChanged += (_, _) => DisableSwipeBack(nav);
-        nav.Pushed += (_, _) => DisableSwipeBack(nav);
+        nav.Pushed += (_, _) =>
+        {
+            DisableSwipeBack(nav);
+            nav.Dispatcher.Dispatch(() => DisableSwipeBack(nav));
+        };
 #endif
         window.Stopped += (_, _) => OnBackgrounding();
         window.Deactivated += (_, _) => Backgrounding?.Invoke(this, EventArgs.Empty);
@@ -46,9 +50,23 @@ public sealed class App : Application
 #if IOS
     private static void DisableSwipeBack(NavigationPage nav)
     {
-        if (nav.Handler is UIKit.UINavigationController { InteractivePopGestureRecognizer: { } swipe })
+        var controller = nav.Handler as UIKit.UINavigationController
+            ?? (nav.Handler as IPlatformViewHandler)?.ViewController as UIKit.UINavigationController
+            ?? (nav.CurrentPage?.Handler as IPlatformViewHandler)?.ViewController?.NavigationController;
+        if (controller is null)
         {
-            swipe.Enabled = false;
+            return;
+        }
+
+        if (controller.InteractivePopGestureRecognizer is { } edgeSwipe)
+        {
+            edgeSwipe.Enabled = false;
+        }
+
+        // iOS 26+ also pops on a swipe that starts anywhere in the content, not just the edge.
+        if (OperatingSystem.IsIOSVersionAtLeast(26) && controller.InteractiveContentPopGestureRecognizer is { } contentSwipe)
+        {
+            contentSwipe.Enabled = false;
         }
     }
 #endif
