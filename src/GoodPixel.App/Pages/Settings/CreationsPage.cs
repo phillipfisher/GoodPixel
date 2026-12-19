@@ -96,33 +96,11 @@ public sealed class CreationsPage : SubPage
                 await PlayLauncher.OpenAsync(this, item.PuzzleId);
                 break;
             case 1:
-                await ShareAsync(item);
+                await Views.ArtworkActions.ExportPuzzleAsync(this, item);
                 break;
             case 2:
                 await ArtworkActions.ConfirmDeleteAsync(this, item);
                 break;
-        }
-    }
-
-    private async Task ShareAsync(LibraryItem item)
-    {
-        try
-        {
-            var source = AppServices.Current.Library.PackageFilePath(item.PuzzleId);
-            if (source is null)
-            {
-                Toast(AppResources.ActionFailed);
-                return;
-            }
-
-            // Share a copy under a friendly name; the stored package is never handed out directly.
-            var path = Path.Combine(FileHelpers.ShareDir, FileHelpers.FileTitle(item.Title, ".goodpixel"));
-            await Task.Run(() => File.Copy(source, path, overwrite: true));
-            await Share.Default.RequestAsync(new ShareFileRequest(item.Title, new ShareFile(path, FileHelpers.PuzzleMime)));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FeatureNotSupportedException)
-        {
-            Toast(AppResources.ActionFailed);
         }
     }
 }

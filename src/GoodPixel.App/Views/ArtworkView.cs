@@ -237,17 +237,36 @@ public sealed class ArtworkView : TabView
 /// <summary>Shared artwork menu and Restart/Delete confirmations that state the exact consequence for the item's source.</summary>
 public static class ArtworkActions
 {
-    /// <summary>Long-press / "more" menu: Continue (or View Artwork), Restart, Delete.</summary>
+    /// <summary>
+    /// Long-press / "more" menu: Continue (or View Artwork), Restart, Export Puzzle, Delete. An unstarted puzzle has
+    /// nothing to restart or delete, so it offers only Play and Export Puzzle.
+    /// </summary>
     public static async Task ShowMenuAsync(AppPage page, LibraryItem item)
     {
         var preview = new PuzzleThumb { Item = item, HeightRequest = 220, WidthRequest = 220, HorizontalOptions = LayoutOptions.Center };
         AutomationProperties.SetIsInAccessibleTree(preview, false);
+        if (item.Status == ProgressStatus.NotStarted)
+        {
+            var pick = await page.ShowSheetAsync(preview, item.Title, new DialogButton(AppResources.Play), new DialogButton(AppResources.ExportPuzzle));
+            if (pick == 0)
+            {
+                await PlayLauncher.OpenAsync(page, item.PuzzleId);
+            }
+            else if (pick == 1)
+            {
+                await ExportPuzzleAsync(page, item);
+            }
+
+            return;
+        }
+
         var completed = item.Status == ProgressStatus.Completed;
         var choice = await page.ShowSheetAsync(
             preview,
             item.Title,
             new DialogButton(completed ? AppResources.ViewArtwork : AppResources.Continue),
             new DialogButton(AppResources.Restart),
+            new DialogButton(AppResources.ExportPuzzle),
             new DialogButton(AppResources.Delete, DialogStyle.Danger));
         switch (choice)
         {
@@ -258,8 +277,34 @@ public static class ArtworkActions
                 await ConfirmRestartAsync(page, item);
                 break;
             case 2:
+                await ExportPuzzleAsync(page, item);
+                break;
+            case 3:
                 await ConfirmDeleteAsync(page, item);
                 break;
+        }
+    }
+
+    /// <summary>Shares the puzzle's immutable .goodpixel package (no progress) through the system share sheet.</summary>
+    public static async Task ExportPuzzleAsync(AppPage page, LibraryItem item)
+    {
+        try
+        {
+            var source = AppServices.Current.Library.PackageFilePath(item.PuzzleId);
+            if (source is null)
+            {
+                page.Toast(AppResources.ActionFailed);
+                return;
+            }
+
+            // Share a copy under a friendly name; the stored package is never handed out directly.
+            var path = System.IO.Path.Combine(FileHelpers.ShareDir, FileHelpers.FileTitle(item.Title, ".goodpixel"));
+            await Task.Run(() => File.Copy(source, path, overwrite: true));
+            await Share.Default.RequestAsync(new ShareFileRequest(item.Title, new ShareFile(path, FileHelpers.PuzzleMime)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FeatureNotSupportedException)
+        {
+            page.Toast(AppResources.ActionFailed);
         }
     }
 

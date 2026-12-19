@@ -281,17 +281,7 @@ public sealed class DiscoverView : TabView
 
     private async Task ActionsAsync(LibraryItem item)
     {
-        // Only a started puzzle has anything to continue, restart or delete; an unstarted one just opens.
-        if (this.FindAppPage() is not { } page)
-        {
-            return;
-        }
-
-        if (item.Status == ProgressStatus.NotStarted)
-        {
-            await PlayLauncher.OpenAsync(page, item.PuzzleId);
-        }
-        else
+        if (this.FindAppPage() is { } page)
         {
             await ArtworkActions.ShowMenuAsync(page, item);
         }

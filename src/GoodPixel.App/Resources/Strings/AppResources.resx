@@ -831,6 +831,10 @@ Already up to date: {2}</value>
   <data name="ShareFailed" xml:space="preserve">
     <value>The picture couldn't be shared.</value>
   </data>
+  <data name="ExportPuzzle" xml:space="preserve">
+    <value>Export Puzzle</value>
+    <comment>Long-press menu: share the puzzle's .goodpixel file (the puzzle only, never progress).</comment>
+  </data>
   <data name="SharePuzzleFile" xml:space="preserve">
     <value>Share Puzzle File</value>
   </data>
