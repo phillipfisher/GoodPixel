@@ -21,7 +21,7 @@ public sealed class PalettePanel : ContentView
     private readonly HorizontalStackLayout _nav = new() { Spacing = 4, HorizontalOptions = LayoutOptions.Center };
     private readonly TapCounter _findTaps = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private readonly Dictionary<int, (Border Tile, BoxView Fill, Grid Track, View Number, View Check)> _tiles = [];
+    private readonly Dictionary<int, (Border Tile, ColorProgressBar Track, View Number, View Check)> _tiles = [];
     private PaletteLayout _layout;
     private int _current = 1;
     private int _selected;
@@ -281,8 +281,7 @@ public sealed class PalettePanel : ContentView
             VerticalOptions = LayoutOptions.Center,
         };
         var check = new IconView(Icons.Check, Math.Clamp(height * 0.42, 18, 30)) { Color = fg, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, IsVisible = false };
-        var fill = new BoxView { CornerRadius = 4, HorizontalOptions = LayoutOptions.Start, Color = Color.FromArgb("#2BC84A") };
-        var track = new Grid { HeightRequest = 8, Margin = new Thickness(8, 0, 8, 7), VerticalOptions = LayoutOptions.End, Children = { new BoxView { CornerRadius = 4, Color = Color.FromRgba(255, 255, 255, 0.75) }, fill } };
+        var track = new ColorProgressBar { HeightRequest = 8, Margin = new Thickness(8, 0, 8, 7), VerticalOptions = LayoutOptions.End };
         var inner = new Grid { Children = { number, check, track } };
         number.Margin = new Thickness(0, 0, 0, 10);
         check.Margin = new Thickness(0, 0, 0, 10);
@@ -293,7 +292,6 @@ public sealed class PalettePanel : ContentView
             Content = inner,
             Padding = 0,
         };
-        track.SizeChanged += (_, _) => SetFill(index);
         Ui.MakeButton(tile, string.Empty, () =>
         {
             Select(index);
@@ -312,23 +310,21 @@ public sealed class PalettePanel : ContentView
             }
         };
         tile.GestureRecognizers.Add(finder);
-        _tiles[index] = (tile, fill, track, number, check);
+        _tiles[index] = (tile, track, number, check);
         UpdateTile(index);
         return tile;
     }
 
     private void SetFill(int index)
     {
-        if (!_tiles.TryGetValue(index, out var t) || t.Track.Width <= 0)
+        if (!_tiles.TryGetValue(index, out var t))
         {
             return;
         }
 
         var total = _board.Puzzle.TotalForColor(index);
         var done = _board.CorrectForColor(index);
-        var frac = total == 0 ? 1 : (double)done / total;
-        t.Track.Opacity = done > 0 ? 1 : 0;
-        t.Fill.WidthRequest = Math.Max(done > 0 ? 6 : 0, t.Track.Width * frac);
+        t.Track.SetProgress(done, total);
     }
 
     private void UpdateTile(int index)
