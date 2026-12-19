@@ -19,6 +19,6 @@ A complete repository with code, assets, resources (English first), actual start
 3. Performance observed, UI review for all pages, accessibility and audio/non-interference evidence.
 4. Security checks performed (parser, backup, content git blob hash + package validation); no personal network traffic.
 5. Open defects/unverified environments/external dependencies (content repository/signing/account/physical tests), what to do and how to verify.
-6. Explicit scope exclusions: separate publishing app/Dot pipeline, future content production, multiplayer/account/cloud sync, daily puzzle, background music, hints, achievements/favorites, tutorial, undo, pixel editor or replay. 
+6. Explicit scope exclusions: separate publishing app/Dot pipeline, future content production, multiplayer/account/cloud sync, daily puzzle, background music, hints (beyond the owner-requested triple-tap find), achievements/favorites, tutorial, undo, pixel editor or replay. 
    
 One initial approval gate only during this implementation run. Do not ask additional phase approval or stop for arbitrary decisions. Final status must be honest and concrete.

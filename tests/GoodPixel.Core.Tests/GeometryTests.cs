@@ -110,4 +110,24 @@ public class GeometryTests
         Assert.Equal(10, x1 - x0);
         Assert.Equal(10, y1 - y0);
     }
+
+    [Fact]
+    public void FocusOn_zooms_to_cell_size_keeps_cell_visible_and_never_zooms_out()
+    {
+        var v = new Viewport(64, 64) { Padding = 0 };
+        v.SetViewSize(640, 640);
+        v.FocusOn(new Vec2(60.5, 3.5), 40);
+        Assert.Equal(4, v.Zoom, 6);
+        var p = v.ImageToView(new Vec2(60.5, 3.5));
+        Assert.InRange(p.X, 0, 640);
+        Assert.InRange(p.Y, 0, 640);
+        v.FocusOn(new Vec2(32, 32), 40);
+        Assert.Equal(new Vec2(320, 320), v.ImageToView(new Vec2(32, 32)));
+
+        v.Restore(8, new Vec2(0.5, 0.5));
+        v.FocusOn(new Vec2(10, 10), 40);
+        Assert.Equal(8, v.Zoom, 6);
+        v.FocusOn(new Vec2(10, 10), 1e6);
+        Assert.Equal(v.MaxZoom, v.Zoom, 6);
+    }
 }

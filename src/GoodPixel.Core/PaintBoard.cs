@@ -77,6 +77,36 @@ public sealed class PaintBoard
 
     public bool IsColorComplete(int paletteIndex) => _correctPerColor[paletteIndex] == Puzzle.TotalForColor(paletteIndex);
 
+    /// <summary>
+    /// Index of the first cell at or after <paramref name="start"/> (wrapping around) whose target is
+    /// <paramref name="paletteIndex"/> and is not yet painted with it; -1 when none remain.
+    /// </summary>
+    public int FindUnsolved(int paletteIndex, int start = 0)
+    {
+        var n = _painted.Length;
+        if ((uint)paletteIndex >= (uint)Puzzle.Palette.Count || n == 0 || IsColorComplete(paletteIndex))
+        {
+            return -1;
+        }
+
+        start = ((start % n) + n) % n;
+        for (var k = 0; k < n; k++)
+        {
+            var i = start + k;
+            if (i >= n)
+            {
+                i -= n;
+            }
+
+            if (Puzzle.TargetAt(i) == paletteIndex && _painted[i] != paletteIndex)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     public int PaintedAt(int x, int y) => _painted[(y * Puzzle.Width) + x];
 
     public CellState StateAt(int x, int y)

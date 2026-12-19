@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using GoodPixel.App.Infrastructure;
 using GoodPixel.App.Resources.Strings;
 using GoodPixel.App.Services;
 using GoodPixel.Core;
+using GoodPixel.Core.Input;
 using Microsoft.Maui.Controls.Shapes;
 
 namespace GoodPixel.App.Controls;
@@ -17,6 +19,8 @@ public sealed class PalettePanel : ContentView
     private readonly PaintBoard _board;
     private readonly CarouselView _pager;
     private readonly HorizontalStackLayout _nav = new() { Spacing = 4, HorizontalOptions = LayoutOptions.Center };
+    private readonly TapCounter _findTaps = new();
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Dictionary<int, (Border Tile, BoxView Fill, Grid Track, View Number, View Check)> _tiles = [];
     private PaletteLayout _layout;
     private int _current = 1;
@@ -70,6 +74,9 @@ public sealed class PalettePanel : ContentView
     }
 
     public event Action<int>? ColorSelected;
+
+    /// <summary>Raised on a quick triple tap of a colour tile: find an unsolved pixel of that colour.</summary>
+    public event Action<int>? ColorFindRequested;
 
     public event Action? SmartFillChanged;
 
@@ -293,6 +300,18 @@ public sealed class PalettePanel : ContentView
             ColorSelected?.Invoke(index);
             return Task.CompletedTask;
         });
+
+        // Counted separately: MakeButton ignores taps while its press animation runs.
+        var finder = new TapGestureRecognizer();
+        finder.Tapped += (_, _) =>
+        {
+            if (_findTaps.Register(index, _clock.Elapsed))
+            {
+                Select(index);
+                ColorFindRequested?.Invoke(index);
+            }
+        };
+        tile.GestureRecognizers.Add(finder);
         _tiles[index] = (tile, fill, track, number, check);
         UpdateTile(index);
         return tile;

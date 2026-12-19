@@ -18,6 +18,9 @@ public sealed class PuzzleCanvas : SKCanvasView
 {
     private const double GridMinCell = 9;
     private const double NumberMinCell = 17;
+    private const double FocusCellSize = 44;
+    private const string FocusAnimation = "GoodPixelFocus";
+    private static readonly TimeSpan FocusRingDuration = TimeSpan.FromSeconds(1.8);
     private readonly PaintBoard _board;
     private readonly Core.Input.GestureRecognizer _gestures = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -30,6 +33,8 @@ public sealed class PuzzleCanvas : SKCanvasView
     private int _selected;
     private bool _sized;
     private (double Zoom, Vec2 Center)? _pendingRestore;
+    private GridCell? _focusCell;
+    private TimeSpan _focusStart;
 
     public PuzzleCanvas(PaintBoard board, int selectedIndex)
     {
@@ -86,6 +91,54 @@ public sealed class PuzzleCanvas : SKCanvasView
         {
             _pendingRestore = (zoom, center);
         }
+    }
+
+    /// <summary>
+    /// Zooms and centres on cell <paramref name="x"/>,<paramref name="y"/> so its number is legible, then pulses a
+    /// ring around it. Animated unless <paramref name="animate"/> is false (reduced motion).
+    /// </summary>
+    public void FocusCell(int x, int y, bool animate)
+    {
+        if (!_sized || !_board.Puzzle.InBounds(x, y))
+        {
+            return;
+        }
+
+        CancelGestures();
+        this.AbortAnimation(FocusAnimation);
+        var fromZoom = Viewport.Zoom;
+        var fromCenter = Viewport.Center;
+        Viewport.FocusOn(new Vec2(x + 0.5, y + 0.5), FocusCellSize);
+        var toZoom = Viewport.Zoom;
+        var toCenter = Viewport.Center;
+        _focusCell = new GridCell(x, y);
+        _focusStart = _clock.Elapsed;
+        if (animate)
+        {
+            Viewport.Restore(fromZoom, fromCenter);
+            new Animation(t =>
+            {
+                // Interpolate zoom geometrically so the motion feels even at every scale.
+                var zoom = fromZoom * Math.Pow(toZoom / fromZoom, t);
+                Viewport.Restore(zoom, new Vec2(fromCenter.X + ((toCenter.X - fromCenter.X) * t), fromCenter.Y + ((toCenter.Y - fromCenter.Y) * t)));
+                InvalidateSurface();
+            }, 0, 1, Easing.CubicInOut).Commit(this, FocusAnimation, length: 420, finished: (_, _) =>
+            {
+                Viewport.Restore(toZoom, toCenter);
+                ViewChanged?.Invoke();
+            });
+        }
+        else
+        {
+            ViewChanged?.Invoke();
+        }
+
+        Dispatcher.StartTimer(TimeSpan.FromMilliseconds(33), () =>
+        {
+            InvalidateSurface();
+            return _focusCell is not null && _clock.Elapsed - _focusStart < FocusRingDuration;
+        });
+        InvalidateSurface();
     }
 
     /// <summary>Applies board changes since the last call to the cached bitmaps and redraws.</summary>
@@ -287,7 +340,7 @@ public sealed class PuzzleCanvas : SKCanvasView
         }
         else
         {
-            var grey = Imaging.ThumbnailRenderer.Neutral(target);
+            var grey = BoardGrey(target);
             if ((uint)painted < (uint)p.Palette.Count)
             {
                 var w = p.Palette[painted];
@@ -302,7 +355,19 @@ public sealed class PuzzleCanvas : SKCanvasView
         _base.SetPixel(x, y, c);
     }
 
-    private static readonly SKColor HighlightColor = new(70, 72, 84, 72);
+    /// <summary>
+    /// Unsolved board grey: the thumbnail neutral grey moved 25% of the way toward white (owner decision 2026-12-18),
+    /// so numbers and the selected-number highlight are easier to spot while playing.
+    /// </summary>
+    private static byte BoardGrey(Core.Rgb target)
+    {
+        var g = Imaging.ThumbnailRenderer.Neutral(target);
+        return (byte)(g + ((255 - g + 2) / 4));
+    }
+
+    // Selected-but-unsolved cells: 25% darker than the original (70, 72, 84, 72) overlay (owner decision 2026-12-18).
+    // Equivalent to that overlay followed by 25% black, folded into one overlay.
+    private static readonly SKColor HighlightColor = new(32, 33, 39, 118);
 
     private void WriteHighlight(int x, int y)
     {
@@ -347,6 +412,34 @@ public sealed class PuzzleCanvas : SKCanvasView
         {
             DrawNumbers(canvas, dest, scale, x0, y0, x1, y1);
         }
+
+        DrawFocusRing(canvas, dest, scale, density);
+    }
+
+    private void DrawFocusRing(SKCanvas canvas, SKRect dest, float scale, float density)
+    {
+        if (_focusCell is not { } c)
+        {
+            return;
+        }
+
+        var t = (_clock.Elapsed - _focusStart).TotalSeconds / FocusRingDuration.TotalSeconds;
+        if (t >= 1)
+        {
+            _focusCell = null;
+            return;
+        }
+
+        // Three soft pulses fading out; the ring stays at least a few points outside the cell.
+        var pulse = 0.5 + (0.5 * Math.Cos(t * Math.PI * 6));
+        var alpha = (byte)(255 * (1 - (t * t)));
+        var pad = (float)((4 + (6 * pulse)) * density);
+        var rect = SKRect.Create(dest.Left + (c.X * scale) - pad, dest.Top + (c.Y * scale) - pad, scale + (2 * pad), scale + (2 * pad));
+        var radius = Math.Max(6 * density, rect.Width * 0.22f);
+        using var halo = new SKPaint { Color = new SKColor(255, 255, 255, alpha), Style = SKPaintStyle.Stroke, StrokeWidth = 7 * density, IsAntialias = true };
+        using var ring = new SKPaint { Color = Theme.Resolve(Theme.Accent).ToSKColor().WithAlpha(alpha), Style = SKPaintStyle.Stroke, StrokeWidth = 3.5f * density, IsAntialias = true };
+        canvas.DrawRoundRect(rect, radius, radius, halo);
+        canvas.DrawRoundRect(rect, radius, radius, ring);
     }
 
     private void DrawGrid(SKCanvas canvas, SKRect dest, float scale, int x0, int y0, int x1, int y1, double cellDp)

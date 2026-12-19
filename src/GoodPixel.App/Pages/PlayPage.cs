@@ -19,6 +19,8 @@ public sealed class PlayPage : AppPage
     private readonly PuzzlePackage _package;
     private readonly PaintBoard _board;
     private readonly PuzzleCanvas _canvas;
+    private int _findColor = -1;
+    private int _findNext;
     private readonly PalettePanel _palette;
     private readonly AutosavePolicy _autosave = new(SystemClock.Instance, TimeSpan.FromSeconds(4));
     private readonly HashSet<int> _touchedColors = [];
@@ -59,6 +61,7 @@ public sealed class PlayPage : AppPage
             _canvas.SelectedIndex = i;
             _viewDirty = true;
         };
+        _palette.ColorFindRequested += FindColor;
         _back = Ui.CircleButton(Icons.Back, AppResources.Back, LeaveAsync, 52);
         _back.Margin = new Thickness(Theme.PagePadding, 6, 0, 6);
         Body = _layout;
@@ -162,6 +165,27 @@ public sealed class PlayPage : AppPage
             _layout.Add(_palette, 0, 2);
             Grid.SetRowSpan(_palette, 1);
         }
+    }
+
+    /// <summary>Owner-requested help: jump to the next unsolved pixel of a colour, cycling on repeat.</summary>
+    private void FindColor(int color)
+    {
+        _canvas.SelectedIndex = color;
+        var p = _board.Puzzle;
+        var start = _findColor == color ? _findNext : 0;
+        var found = _board.FindUnsolved(color, start);
+        if (found < 0)
+        {
+            _findColor = -1;
+            SemanticScreenReader.Default.Announce(Labels.Format(AppResources.A11yColorComplete, color + 1));
+            return;
+        }
+
+        _findColor = color;
+        _findNext = found + 1;
+        _canvas.FocusCell(found % p.Width, found / p.Width, animate: !Motion.Reduced);
+        _viewDirty = true;
+        SemanticScreenReader.Default.Announce(Labels.Format(AppResources.A11yFoundPixel, color + 1));
     }
 
     private int FirstIncomplete(int from)

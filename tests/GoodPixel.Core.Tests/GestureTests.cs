@@ -104,4 +104,22 @@ public class GestureTests
         Assert.Empty(g.Down(1, new Vec2(double.NaN, 0), Ms(0)));
         Assert.Equal(GestureState.Idle, g.State);
     }
+
+    [Fact]
+    public void TapCounter_fires_on_third_quick_tap_of_same_target()
+    {
+        var c = new GoodPixel.Core.Input.TapCounter(3, TimeSpan.FromMilliseconds(400));
+        var t = TimeSpan.Zero;
+        Assert.False(c.Register(1, t));
+        Assert.False(c.Register(1, t += TimeSpan.FromMilliseconds(200)));
+        Assert.True(c.Register(1, t += TimeSpan.FromMilliseconds(200)));
+        Assert.False(c.Register(1, t += TimeSpan.FromMilliseconds(100)));
+
+        Assert.False(c.Register(2, t += TimeSpan.FromMilliseconds(100)));
+        Assert.False(c.Register(2, t += TimeSpan.FromMilliseconds(500)));
+        Assert.False(c.Register(3, t += TimeSpan.FromMilliseconds(100)));
+        Assert.False(c.Register(2, t += TimeSpan.FromMilliseconds(100)));
+        Assert.False(c.Register(2, t += TimeSpan.FromMilliseconds(100)));
+        Assert.True(c.Register(2, t += TimeSpan.FromMilliseconds(100)));
+    }
 }

@@ -18,7 +18,7 @@ Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.*
 
 | Project | Tests | Covers |
 |---|---:|---|
-| GoodPixel.Core.Tests | 47 | Paint engine (correct/wrong/locked/transparent/no-op/Smart Fill/strokes/completion/reset), gesture arbitration (tap, slop, 250 ms hold, pinch cancel), supercover lines, viewport geometry, library query/sort/filter policy, feedback rate limiting, tone synth |
+| GoodPixel.Core.Tests | 51 | Paint engine (correct/wrong/locked/transparent/no-op/Smart Fill/strokes/completion/reset, find unsolved), gesture arbitration (tap, slop, 250 ms hold, pinch cancel, triple-tap), supercover lines, viewport geometry (incl. focus on cell), library query/sort/filter policy, feedback rate limiting, tone synth |
 | GoodPixel.Formats.Tests | 54 | `.goodpixel` v1 read/write, JSON validation, PNG codec (indexed/RGBA, exact round trip, alpha rules, streamed integer upscale), ZIP safety (traversal, duplicates, encryption, bombs, size limits), progress state |
 | GoodPixel.Imaging.Tests | 39 | Crop, resample, quantization (deterministic, ≤100 colours, lossless palette), puzzle generation, thumbnails (grayscale unstarted / partial / complete), PNG export without grid (512 px max edge) |
 | GoodPixel.Storage.Tests | 24 | Atomic progress generations and crash recovery, 60 s autosave with a fake clock, library catalog, imports/duplicates/conflicts, quota, clear-completed, backup export/restore merge (best correct count, tie → most recent), official items restored only when listed in the content repository, rollback, official content store (revoke/reinstate bookkeeping) |
@@ -93,6 +93,8 @@ App ID `com.phillipfisher.goodpixel`; iOS 15+, Android API 26+; five bundled cow
 - Export Puzzle added to the long-press menu (owner request 2026-12-18): Discover and My Artwork menus share the puzzle's stored `.goodpixel` (copied under a friendly file name, puzzle only, no progress) via the system share sheet; unstarted puzzles now get a Play / Export Puzzle menu instead of opening directly. My Creations uses the same export code. Verified on the Android emulator (share sheet shows `Aurora over the Pines.goodpixel`).
 - Save to Photos / Share were slow (owner feedback 2026-12-19): the export upscaled to a 4096 px edge and ran a max-compression managed PNG encode of up to 16M pixels. The export is now at most a 512 px edge (owner decision; largest integer nearest-neighbour scale, 1x for larger art). `PngEncoder.EncodeScaled` streams the enlarged rows without materialising them, and the completion page pre-encodes once on appear and reuses the bytes for both buttons.
 - Discover category chips now scroll horizontally, freely, with no snapping (owner feedback 2026-12-19). The search/chips/sort header moved out of `CollectionView.Header`, where the horizontal ScrollView was measured to its full content width. Verified on the Android emulator with 8 categories.
+- Easier to spot numbers (owner request 2026-12-18): unfilled cells on the play board are 25% lighter than the thumbnail neutral grey, and the selected-colour highlight is 25% darker. Thumbnails are unchanged.
+- Find a pixel (owner request 2026-12-18; a deliberate exception to "no hints"): a quick triple-tap on a palette colour selects it, zooms the board until numbers are legible and centres on an unfilled pixel of that colour, with a fading pulsed ring. Repeating the triple-tap moves to the next unfilled pixel in reading order, wrapping around. Instant (no zoom animation) when Reduce Motion is on; screen readers hear an announcement. Core: `PaintBoard.FindUnsolved`, `Viewport.FocusOn`, `TapCounter` (unit-tested). Verified on the Android emulator.
 
 ## Known deviations from the design boards (written spec wins)
 - Accessibility rows are informational (no chevrons) because they reflect system settings.
@@ -108,4 +110,4 @@ App ID `com.phillipfisher.goodpixel`; iOS 15+, Android API 26+; five bundled cow
 5. **Accessibility pass.** Do a TalkBack and VoiceOver walk-through and test the largest system text size on a small phone.
 
 ## Out of scope (by specification)
-Publishing/editor app UI (the CLI content pipeline is now built, see above), accounts, cloud sync, multiplayer, daily puzzles, background music, hints, undo, achievements, favourites, tutorial, pixel editor, replay, ads and purchases.
+Publishing/editor app UI (the CLI content pipeline is now built, see above), accounts, cloud sync, multiplayer, daily puzzles, background music, hints (other than the owner-requested triple-tap find), undo, achievements, favourites, tutorial, pixel editor, replay, ads and purchases.

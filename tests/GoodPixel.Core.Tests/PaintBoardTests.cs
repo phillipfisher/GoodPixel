@@ -140,4 +140,22 @@ public class PaintBoardTests
         Assert.Equal(21.0, Rgb.ContrastRatio(new Rgb(0, 0, 0), new Rgb(255, 255, 255)), 3);
         Assert.Equal(new Rgb(255, 255, 255), new Rgb(0, 0, 0).ContrastingText());
     }
+
+    [Fact]
+    public void FindUnsolved_skips_correct_cells_and_wraps()
+    {
+        var b = new PaintBoard(Small());
+        Assert.Equal(0, b.FindUnsolved(0));
+        Assert.Equal(4, b.FindUnsolved(0, start: 1));
+        b.Paint(1, 1, 1, smartFill: false);
+        Assert.Equal(4, b.FindUnsolved(0, start: 4));
+        Assert.Equal(0, b.FindUnsolved(0, start: 6));
+        b.Paint(0, 0, 0, smartFill: false);
+        Assert.Equal(4, b.FindUnsolved(0, start: 0));
+        b.Paint(1, 1, 0, smartFill: false);
+        b.Paint(2, 1, 0, smartFill: false);
+        Assert.Equal(-1, b.FindUnsolved(0));
+        Assert.Equal(1, b.FindUnsolved(1));
+        Assert.Equal(-1, b.FindUnsolved(5));
+    }
 }

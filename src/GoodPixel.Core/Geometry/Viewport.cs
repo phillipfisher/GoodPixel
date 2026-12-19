@@ -70,6 +70,22 @@ public sealed class Viewport
         Clamp();
     }
 
+    /// <summary>
+    /// Centres image point <paramref name="image"/> and zooms in until a cell is at least
+    /// <paramref name="cellSize"/> view units (never zooms out; clamped to <see cref="MaxZoom"/>).
+    /// </summary>
+    public void FocusOn(Vec2 image, double cellSize)
+    {
+        if (!image.IsFinite || !double.IsFinite(cellSize))
+        {
+            return;
+        }
+
+        Zoom = Math.Clamp(Math.Max(Zoom, cellSize / FitScale), MinZoom, MaxZoom);
+        Center = new Vec2(Math.Clamp(image.X / ImageWidth, 0, 1), Math.Clamp(image.Y / ImageHeight, 0, 1));
+        Clamp();
+    }
+
     public Vec2 ImageToView(Vec2 image) => new(
         (_viewWidth / 2) + ((image.X - (Center.X * ImageWidth)) * Scale),
         (_viewHeight / 2) + ((image.Y - (Center.Y * ImageHeight)) * Scale));
