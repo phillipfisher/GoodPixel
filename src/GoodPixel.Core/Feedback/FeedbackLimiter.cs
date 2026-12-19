@@ -42,7 +42,8 @@ public sealed class FeedbackLimiter
     public bool TryEmit(FeedbackKind kind)
     {
         var now = _clock.Now;
-        if (_last.TryGetValue(kind, out var last) && now - last < MinInterval(kind))
+        // A clock that moved backwards must never mute feedback until it catches up.
+        if (_last.TryGetValue(kind, out var last) && now >= last && now - last < MinInterval(kind))
         {
             return false;
         }

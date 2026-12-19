@@ -16,7 +16,18 @@ public sealed class SystemClock : IMonotonicClock, IWallClock
 {
     public static SystemClock Instance { get; } = new();
 
-    public TimeSpan Now => TimeSpan.FromTicks(System.Diagnostics.Stopwatch.GetTimestamp() * TimeSpan.TicksPerSecond / System.Diagnostics.Stopwatch.Frequency);
+    public TimeSpan Now => FromTimestamp(System.Diagnostics.Stopwatch.GetTimestamp(), System.Diagnostics.Stopwatch.Frequency);
+
+    /// <summary>
+    /// Converts a Stopwatch timestamp without overflow. iOS/Android count nanoseconds since boot, so the naive
+    /// <c>timestamp * TicksPerSecond</c> overflows after ~15 minutes of device uptime and time jumps backwards.
+    /// </summary>
+    public static TimeSpan FromTimestamp(long timestamp, long frequency)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(frequency, 1);
+        var seconds = Math.DivRem(timestamp, frequency, out var remainder);
+        return TimeSpan.FromTicks((seconds * TimeSpan.TicksPerSecond) + (remainder * TimeSpan.TicksPerSecond / frequency));
+    }
 
     public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
 }

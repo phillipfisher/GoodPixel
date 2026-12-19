@@ -5,6 +5,33 @@ namespace GoodPixel.Core.Tests;
 
 public class PolicyTests
 {
+    [Theory]
+    [InlineData(1_000_000_000L)]
+    [InlineData(10_000_000L)]
+    [InlineData(24_000_000L)]
+    public void SystemClock_timestamp_conversion_does_not_overflow_after_long_uptime(long frequency)
+    {
+        // 30 days of uptime; nanosecond timestamps (iOS/Android) used to wrap after ~922 s.
+        var uptime = TimeSpan.FromDays(30) + TimeSpan.FromMilliseconds(1);
+        var timestamp = (long)(uptime.TotalSeconds * frequency);
+        Assert.Equal(uptime.TotalMilliseconds, SystemClock.FromTimestamp(timestamp, frequency).TotalMilliseconds, 0);
+        Assert.Equal(TimeSpan.FromSeconds(923), SystemClock.FromTimestamp(923 * frequency, frequency));
+    }
+
+    [Fact]
+    public void FeedbackLimiter_recovers_immediately_if_clock_goes_backwards()
+    {
+        var clock = new ManualClock();
+        clock.Advance(TimeSpan.FromMinutes(15));
+        var f = new FeedbackLimiter(clock);
+        Assert.True(f.TryEmit(FeedbackKind.Correct));
+        clock.Advance(TimeSpan.FromMinutes(-10));
+        Assert.True(f.TryEmit(FeedbackKind.Correct));
+        Assert.False(f.TryEmit(FeedbackKind.Correct));
+        clock.Advance(TimeSpan.FromMilliseconds(60));
+        Assert.True(f.TryEmit(FeedbackKind.Correct));
+    }
+
     [Fact]
     public void Autosave_is_due_60s_after_first_change_and_not_reset_by_more_changes()
     {
