@@ -439,11 +439,6 @@ public sealed class PalettePanel : ContentView
             return Task.CompletedTask;
         });
         _nav.Add(gearHost);
-        if (_layout.ColorPageCount <= 1 && !onSettings)
-        {
-            return;
-        }
-
         for (var p = 1; p <= _layout.ColorPageCount; p++)
         {
             var page = p;
