@@ -325,10 +325,10 @@ def create():
     shot("15-advanced-puzzle-preview")
     tap("Resolution")
     shot("16-resolution-picker")
-    tap("Cancel")
+    dismiss_overlay()
     tap("Color count")
     shot("17-color-count-picker")
-    tap("Cancel")
+    dismiss_overlay()
     tap("Create Puzzle", wait=2)
     find("Puzzle canvas", timeout=45)
     shot("18-created-puzzle-gameplay")
@@ -346,7 +346,7 @@ def backup():
         tap("On My iPad", timeout=5)
     except RuntimeError:
         pass
-    tap("Save", timeout=15, wait=2)
+    tap(query="type == 'XCUIElementTypeButton' AND name == 'Save' AND visible == 1", timeout=15, wait=2)
     tap("Restore Backup", wait=2)
     try:
         tap("On My iPad", timeout=5)
