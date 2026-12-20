@@ -154,6 +154,35 @@ def state(item):
     return a.get("appVersionState") or a.get("state") or a.get("appStoreState")
 
 
+def ensure_version(api, config, apply):
+    root = "/v1/apps/" + APP_ID
+    app = api.request("GET", root)["data"]
+    if app["id"] != APP_ID or app["attributes"]["bundleId"] != BUNDLE_ID:
+        raise ValueError("Apple app identity mismatch")
+    versions = api.list(root + "/appStoreVersions", **{"filter[platform]": "IOS"})
+    versions = [v for v in versions if v["attributes"]["platform"] == "IOS"]
+    target = config["version"]
+    if any(v["attributes"]["versionString"] == target for v in versions):
+        return True
+    def version_key(value):
+        parts = tuple(map(int, value.split(".")))
+        return parts + (0,) * (3 - len(parts))
+    if any(version_key(v["attributes"]["versionString"]) >= version_key(target) for v in versions):
+        raise ValueError("Requested missing version is not newer than existing versions")
+    if any(state(v) in EDITABLE or state(v) in {"WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_DEVELOPER_RELEASE", "PENDING_APPLE_RELEASE", "PROCESSING_FOR_APP_STORE", "WAITING_FOR_EXPORT_COMPLIANCE"} for v in versions):
+        raise ValueError("Another iOS version is already in progress; no version created")
+    if not apply:
+        print(f"Preview: would create editable iOS version {target}; no changes made.")
+        return False
+    api.request("POST", "/v1/appStoreVersions", {"data": {
+        "type": "appStoreVersions",
+        "attributes": {"platform": "IOS", "versionString": target, "releaseType": "MANUAL"},
+        "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}}
+    }})
+    print(f"Created iOS version {target} with manual release.")
+    return True
+
+
 def plan(api, config):
     root = "/v1/apps/" + APP_ID
     app = api.request("GET", root)["data"]
@@ -184,6 +213,8 @@ def plan(api, config):
 
 
 def sync(api, config, apply=False):
+    if not ensure_version(api, config, apply):
+        return
     changes = plan(api, config)
     if not changes:
         print("Listing already matches desired metadata.")
@@ -225,7 +256,8 @@ def main():
         key = Path(directory) / "AuthKey.p8"
         key.write_text(private.replace("\r", "").strip() + "\n", encoding="utf-8")
         key.chmod(0o600)
-        sync(Apple(issuer, key_id, key), config, apply=args.mode == "apply")
+        api = Apple(issuer, key_id, key)
+        sync(api, config, apply=args.mode == "apply")
 
 
 if __name__ == "__main__":

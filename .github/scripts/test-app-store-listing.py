@@ -32,11 +32,18 @@ class FakeApple:
                             listing.resource_path(self.version) + "/appStoreVersionLocalizations": [self.loc],
                             listing.resource_path(self.info) + "/appInfoLocalizations": [self.info_loc]}
         self.patches = []
+        self.posts = []
 
     def list(self, path, **params):
         return self.collections[path]
 
     def request(self, method, path, payload=None):
+        if method == "POST":
+            assert path == "/v1/appStoreVersions"
+            self.posts.append(payload["data"])
+            self.version["attributes"].update(payload["data"]["attributes"], appVersionState="PREPARE_FOR_SUBMISSION")
+            self.collections[listing.resource_path(self.app) + "/appStoreVersions"] = [self.version]
+            return {"data": self.version}
         result = self.items[path]
         if method == "PATCH":
             assert payload["data"]["id"] == result["id"]
@@ -93,6 +100,24 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.api.info_loc["attributes"]["subtitle"], "Keep me")
         listing.sync(self.api, self.config, apply=True)
         self.assertEqual(len(self.api.patches), 3)
+
+    def test_missing_version_preview_and_apply(self):
+        self.config["version"] = "1.0.1"
+        self.api.version["attributes"]["appVersionState"] = "READY_FOR_SALE"
+        listing.sync(self.api, self.config)
+        self.assertFalse(self.api.posts)
+        self.assertFalse(self.api.patches)
+        listing.sync(self.api, self.config, apply=True)
+        self.assertEqual(len(self.api.posts), 1)
+        self.assertEqual(self.api.posts[0]["attributes"]["releaseType"], "MANUAL")
+        listing.sync(self.api, self.config, apply=True)
+        self.assertEqual(len(self.api.posts), 1)
+
+    def test_missing_version_blocked_by_editable_version(self):
+        self.config["version"] = "1.0.1"
+        with self.assertRaises(ValueError):
+            listing.sync(self.api, self.config, apply=True)
+        self.assertFalse(self.api.posts)
 
     def test_wrong_bundle(self):
         self.api.app["attributes"]["bundleId"] = "wrong"
