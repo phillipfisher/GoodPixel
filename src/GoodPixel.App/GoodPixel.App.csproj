@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFrameworks>net11.0-android</TargetFrameworks>
     <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net11.0-ios</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>GoodPixel.App</RootNamespace>
     <UseMaui>true</UseMaui>
@@ -17,11 +18,14 @@
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
 
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+
     <!-- Localized strings: strongly typed accessor generated at build time from Resources/Strings/AppResources.resx. -->
     <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- UI code: per-call resource formatting and app-lifetime singletons are intentional; SKPathBuilder migration is cosmetic; platform AppDelegate/SceneDelegate names are required by convention. -->
-    <NoWarn>$(NoWarn);CA1863;CA1001;CA1826;CS0618;CA1711</NoWarn>
+    <NoWarn>$(NoWarn);CA1863;CA1001;CA1826;CS0618;CA1711;CsWinRT1032</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
@@ -62,5 +66,23 @@
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
     <BundleResource Include="Platforms\iOS\Resources\PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
   </ItemGroup>
+
+  <!-- Windows: unpackaged + self-contained by default (direct download); pass -p:WindowsPackageType=MSIX for the Store-ready package. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <WindowsPackageType Condition="'$(WindowsPackageType)' == ''">None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <UseRidGraph>false</UseRidGraph>
+  </PropertyGroup>
+
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' and '$(WindowsPackageType)' != 'MSIX'">
+    <Content Remove="Platforms\Windows\Package.appxmanifest" />
+    <None Include="Platforms\Windows\Package.appxmanifest" />
+  </ItemGroup>
+
+  <!-- The XAML compiler's first pass needs the typed resource accessor, which is normally generated later. -->
+  <Target Name="GoodPixelResourcesBeforeXaml" BeforeTargets="MarkupCompilePass1" DependsOnTargets="ResolveAssemblyReferences;SplitResourcesByCulture;CoreResGen" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'" />
 
 </Project>

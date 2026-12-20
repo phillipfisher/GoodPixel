@@ -109,6 +109,7 @@ public sealed class BackupPage : SubPage
                 [DevicePlatform.Android] = [FileHelpers.BackupMime, "application/zip", "application/octet-stream"],
                 [DevicePlatform.iOS] = ["com.phillipfisher.goodpixel.backup", "public.zip-archive"],
                 [DevicePlatform.MacCatalyst] = ["com.phillipfisher.goodpixel.backup", "public.zip-archive"],
+                [DevicePlatform.WinUI] = [GoodPixel.Formats.Backup.BackupPaths.FileExtension],
             });
             var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = AppResources.RestoreBackup, FileTypes = types });
             if (file is null)
