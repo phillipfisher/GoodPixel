@@ -24,6 +24,11 @@ SESSION = None
 UDID = None
 SERVER = None
 recording = None
+# iPhone Duo exposes two native displays. The default (folded) app window
+# is 466x678 points on primary LCD 1 (1398x2034 pixels at 3x).
+# Explicitly choose it for both screenshots and video; simctl rejects an
+# ambiguous multi-display capture. Do not change the single-display iPad.
+DISPLAY_ARGS = ["--display=1"] if DEVICE == "iphone-duo" else []
 captured = []
 errors = []
 
@@ -86,7 +91,7 @@ def tap(label=None, *, query=None, timeout=15, wait=.6):
 
 def shot(name):
     time.sleep(.45)
-    sim("io", UDID, "screenshot", str(SHOTS / (name + ".png")))
+    sim("io", UDID, "screenshot", *DISPLAY_ARGS, str(SHOTS / (name + ".png")))
     captured.append(name)
     print("Captured:", name, flush=True)
 
@@ -107,7 +112,7 @@ def section(name, action):
         print(f"::error::{name}: {exc}", flush=True)
         try:
             (OUT / (name + "-ui.xml")).write_text(wd("GET", "/source"))
-            sim("io", UDID, "screenshot", str(OUT / (name + "-failure.png")))
+            sim("io", UDID, "screenshot", *DISPLAY_ARGS, str(OUT / (name + "-failure.png")))
         except Exception:
             pass
         # Recover to root without wiping the sandbox/progress.
@@ -229,16 +234,21 @@ def stop_recording():
     global recording
     if recording is not None:
         import signal
-        recording.send_signal(signal.SIGINT)
-        recording.wait(timeout=30)
+        process = recording
         recording = None
+        if process.poll() is None:
+            process.send_signal(signal.SIGINT)
+        code = process.wait(timeout=30)
+        movie = OUT / "gameplay.mov"
+        if code not in (0, -signal.SIGINT) or not movie.is_file() or not movie.stat().st_size:
+            raise RuntimeError(f"Native simulator video recording failed (exit {code})")
 
 
 def gameplay(meta, art):
     global recording
     tab("Discover")
     recording = subprocess.Popen(["xcrun", "simctl", "io", UDID, "recordVideo",
-                                  "--codec=h264", str(OUT / "gameplay.mov")])
+                                  *DISPLAY_ARGS, "--codec=h264", str(OUT / "gameplay.mov")])
     try:
         time.sleep(1)
         choose_puzzle(meta)
@@ -529,6 +539,14 @@ def setup():
             time.sleep(10)
     print("Appium session established", flush=True)
     find("Discover tab", timeout=60)
+    if DEVICE == "iphone-duo":
+        # Confirm that WDA is interacting with the primary folded display
+        # rather than painting on one screen while recording the other.
+        import xml.etree.ElementTree as ET
+        app_root = ET.fromstring(wd("GET", "/source")).find("XCUIElementTypeApplication")
+        if app_root is None or (app_root.get("width"), app_root.get("height")) != ("466", "678"):
+            raise RuntimeError("iPhone Duo app window is not on the expected 466x678 primary display")
+        print("iPhone Duo: capturing primary LCD 1 (1398x2034), app window 466x678 points", flush=True)
     return meta, art
 
 
@@ -544,7 +562,7 @@ def main():
         errors.append(str(exc))
         if UDID:
             try:
-                sim("io", UDID, "screenshot", str(OUT / "setup-or-capture-failure.png"))
+                sim("io", UDID, "screenshot", *DISPLAY_ARGS, str(OUT / "setup-or-capture-failure.png"))
             except Exception:
                 pass
         raise
@@ -560,7 +578,7 @@ def main():
                 subprocess.run(["xcrun", "simctl", "shutdown", UDID], check=False)
                 subprocess.run(["xcrun", "simctl", "delete", UDID], check=False)
             report = {"screenshots": captured, "video": (OUT / "gameplay.mov").is_file(),
-                      "errors": errors}
+                      "errors": errors, "device": DEVICE, "display_args": DISPLAY_ARGS}
             (OUT / "capture-report.json").write_text(json.dumps(report, indent=2))
     if errors:
         raise SystemExit("Incomplete capture; inspect report and failure screenshots")
