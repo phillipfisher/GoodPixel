@@ -24,6 +24,7 @@ Good Pixel is a free, family-friendly pixel color-by-number game. It is a real m
 ## Implementation
 - **IMPLEMENTATION-STATUS.md** — what is built and verified, deviations, external blockers.
 - **docs/BUILD.md** — toolchain, tests, Android/iOS build and signing, CI, release checklist.
+- **docs/WINDOWS.md** — native Windows (WinUI 3) desktop build, packaging (unpackaged + MSIX, x64/ARM64), controls, CI and verification status.
 - **.github/GoodPixel.Generator.Copilot.md** — brief for the GitHub-hosted content pipeline and puzzle generator.
 - **docs/generator/** — the `goodpixel` CLI (generate, validate, inspect, preview, batch, inventory, duplicates, stage, submit, check-content), agent workflow, content-repository template with CI, JSON schemas, samples. The app side of content delivery is [docs/04-content.md](docs/04-content.md).
 - **PRIVACY.md**, **THIRD-PARTY-NOTICES.md** — store-ready privacy policy and license notices.

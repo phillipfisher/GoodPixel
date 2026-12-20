@@ -8,6 +8,9 @@ Legend:
 - ⛔ blocked by an external prerequisite.
 - ➖ out of scope by specification.
 
+## Windows desktop (WinUI 3)
+Windows x64/ARM64 support is built from the shared app project (see [docs/WINDOWS.md](docs/WINDOWS.md)). ✅ Verified: Windows and Android builds, x64/ARM64 unpackaged publish, x64 MSIX build, x64 exe starts and idles, all test projects including the new `DesktopInputTests`. 🟡 Not verified: interactive play with mouse/touch/trackpad, file dialogs, audio, MSIX install, ARM64 execution, high-DPI, largest-puzzle performance, and the `windows.yml` workflow (not yet dispatched). The iOS target was not rebuilt on this Windows host.
+
 ## Environment actually used
 - Windows 11, .NET SDK 11.0.101, MAUI 11.0.20, SkiaSharp 4.159.0, JDK 21.
 - Android emulator `Medium_Phone`: Android 17 / API 37, x86_64, 1080×2400, software GPU (`-gpu swiftshader_indirect`).
