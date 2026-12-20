@@ -383,16 +383,27 @@ def setup():
     global SESSION, UDID, SERVER
     runtimes = [r for r in json.loads(sim("list", "runtimes", "-j"))["runtimes"]
                 if r.get("isAvailable") and ".iOS-" in r["identifier"]]
-    runtime = max(runtimes, key=lambda r: tuple(map(int, r["version"].split("."))))
+    # Runner images can include available runtimes which reject every iPad
+    # device type. Prefer the runtime verified on capture run 4, then attempt
+    # the other installed iOS runtimes rather than assuming latest works.
+    runtimes.sort(key=lambda r: (r["version"] == "27.2",
+                                 tuple(map(int, r["version"].split(".")))), reverse=True)
+    print("Available iOS runtimes:", [r["version"] for r in runtimes], flush=True)
     types = json.loads(sim("list", "devicetypes", "-j"))["devicetypes"]
     candidates = [d for d in types if "iPad" in d["name"] and "13-inch" in d["name"]]
     candidates.sort(key=lambda d: ("iPad Air 13-inch (M4)" not in d["name"], "iPad Air" not in d["name"]))
-    for device in candidates:
-        try:
-            UDID = sim("create", "Good Pixel Capture", device["identifier"], runtime["identifier"])
+    (OUT / "simulator-inventory.json").write_text(json.dumps({
+        "runtimes": runtimes, "device_types": candidates}, indent=2))
+    for runtime in runtimes:
+        for device in candidates:
+            print("Trying simulator:", device["name"], runtime["version"], flush=True)
+            try:
+                UDID = sim("create", "Good Pixel Capture", device["identifier"], runtime["identifier"])
+                break
+            except subprocess.CalledProcessError:
+                continue
+        if UDID:
             break
-        except subprocess.CalledProcessError:
-            continue
     if not UDID:
         raise RuntimeError("No compatible 13-inch iPad simulator type/runtime")
     print("Simulator:", device["name"], runtime["version"], UDID, flush=True)
