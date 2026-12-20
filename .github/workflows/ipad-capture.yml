@@ -2,6 +2,11 @@ name: iPad Screen Capture
 
 on:
   workflow_dispatch:
+  push:
+    branches: [diagnostics/ipad-capture]
+    paths:
+      - '.github/workflows/ipad-capture.yml'
+      - '.github/scripts/ipad-capture.py'
 
 permissions:
   contents: read
