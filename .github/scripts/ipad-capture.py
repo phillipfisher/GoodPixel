@@ -158,21 +158,69 @@ def dismiss_overlay():
 def tap_scroll(label):
     if DEVICE == "ipad":
         return tap(label)
-    # Settings may extend below the phone viewport. Scroll only as needed.
-    for direction in ("up", "down"):
-        for _ in range(4):
-            try:
-                return tap(label, timeout=2)
-            except RuntimeError:
-                wd("POST", "/execute/sync", {"script": "mobile: swipe",
-                                           "args": [{"direction": direction}]})
-                time.sleep(.5)
-    return tap(label, timeout=5)
+    # Duo's logical display is larger than the actual app content and the
+    # fixed tab strip/footer clip rows. WDA may mark partially clipped rows
+    # visible even when their center is outside the scroll viewport.
+    import xml.etree.ElementTree as ET
+
+    def bounds(element):
+        return tuple(float(element.get(key, 0)) for key in ("x", "y", "width", "height"))
+
+    def drag(view, up):
+        x, y, w, h = bounds(view)
+        # Confine the touch to the actual scroll view, not the system's
+        # status strip or the non-scrolling tab bar/footer.
+        x = int(x + w * .55)
+        a, b = int(y + h * .78), int(y + h * .22)
+        if not up:
+            a, b = b, a
+        wd("POST", "/execute/sync", {"script": "mobile: dragFromToForDuration",
+            "args": [{"duration": .5, "fromX": x, "fromY": a, "toX": x, "toY": b}]})
+        time.sleep(.7)
+
+    for attempt in range(14):
+        root = ET.fromstring(wd("GET", "/source"))
+        parents = {child: parent for parent in root.iter() for child in parent}
+        targets = [node for node in root.iter()
+                   if any(node.get(k, "").startswith(label) for k in ("label", "name"))]
+        target = next((n for n in targets if n.get("visible") == "true"), None)
+        if target is None and targets:
+            target = targets[0]
+        view = None
+        if target is not None:
+            parent = parents.get(target)
+            while parent is not None:
+                if parent.tag == "XCUIElementTypeScrollView" and parent.get("visible") == "true":
+                    view = parent
+                    break
+                parent = parents.get(parent)
+            if view is None and target.get("visible") == "true":
+                return tap(label)
+        if view is None:
+            views = [n for n in root.iter("XCUIElementTypeScrollView")
+                     if n.get("visible") == "true"]
+            if not views:
+                return tap(label)
+            view = max(views, key=lambda n: bounds(n)[2] * bounds(n)[3])
+        x, y, w, h = bounds(view)
+        if target is not None:
+            tx, ty, tw, th = bounds(target)
+            cy = ty + th / 2
+            cx = tx + tw / 2
+            if target.get("visible") == "true" and y + 12 <= cy <= y + h - 12 and x <= cx <= x + w:
+                tap_xy(cx, cy)
+                time.sleep(.7)
+                return
+            drag(view, cy > y + h / 2)
+        else:
+            drag(view, attempt < 7)
+    raise RuntimeError("Could not scroll to an unobstructed row: " + label)
 
 
 def settings_page(label, file):
     tab("Settings")
     tap_scroll(label)
+    find("Back", timeout=5)  # Reject captures of a clipped row that did not navigate.
     shot(file)
     back()
 
@@ -371,6 +419,7 @@ def create():
 def backup():
     tab("Settings")
     tap_scroll("Backup & Restore")
+    find("Back", timeout=5)
     shot("24-backup-restore")
     tap("Export Backup")
     shot("24a-export-backup")
@@ -422,8 +471,9 @@ def settings():
     section("backup", backup)
     tab("Settings")
     tap_scroll("Manage Storage")
+    find("Back", timeout=5)
     shot("29-manage-storage")
-    tap("Download storage limit")
+    tap_scroll("Download storage limit")
     shot("30-storage-limit-picker")
     dismiss_overlay()
     tap_scroll("Remove downloaded puzzles")
@@ -437,6 +487,7 @@ def settings():
         tap("OK")
     back()
     tap_scroll("About Good Pixel")
+    find("Back", timeout=5)
     shot("32-about")
     tap_scroll("Open Puzzle Format")
     shot("33-open-puzzle-format")
