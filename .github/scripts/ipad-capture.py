@@ -108,8 +108,20 @@ def section(name, action):
             pass
         # Recover to root without wiping the sandbox/progress.
         try:
-            wd("POST", "/execute/sync", {"script": "mobile: terminateApp", "args": [{"bundleId": BUNDLE}]})
-            wd("POST", "/execute/sync", {"script": "mobile: activateApp", "args": [{"bundleId": BUNDLE}]})
+            # Prefer the app's own navigation; WDA activateApp hung for
+            # three minutes on the headless simulator even after launch.
+            for _ in range(5):
+                try:
+                    find("Discover tab", timeout=2)
+                    return
+                except RuntimeError:
+                    try:
+                        tap("Back", timeout=2)
+                    except RuntimeError:
+                        break
+            subprocess.run(["xcrun", "simctl", "terminate", UDID, BUNDLE],
+                           check=False, timeout=20)
+            sim("launch", UDID, BUNDLE)
             find("Discover tab", timeout=30)
         except Exception as recovery:
             errors.append(f"Recovery: {recovery}")
@@ -169,16 +181,11 @@ def points_for(art, palette, index, canvas):
 
 
 def paint(points):
-    # One touch sequence, several real taps. Explicit release between cells.
-    actions = []
+    # WDA coalesces a long W3C pointer sequence: the previous run painted
+    # only ~13% of the puzzle despite sending all coordinates. Separate
+    # native taps deliver a complete touch-down/up gesture for every cell.
     for x, y in points:
-        actions.extend([{"type": "pointerMove", "duration": 0, "x": x, "y": y},
-                        {"type": "pointerDown", "button": 0},
-                        {"type": "pause", "duration": 70},
-                        {"type": "pointerUp", "button": 0},
-                        {"type": "pause", "duration": 130}])
-    wd("POST", "/actions", {"actions": [{"type": "pointer", "id": "finger",
-        "parameters": {"pointerType": "touch"}, "actions": actions}]})
+        tap_xy(x, y)
 
 
 def stop_recording():
@@ -205,13 +212,14 @@ def gameplay(meta, art):
         # incomplete for the in-game screenshots and finish after recording.
         index = max(range(len(groups)), key=lambda i: len(groups[i]))
         tap(f"Color {index + 1},")
-        deadline = time.monotonic() + 30
+        # Count the gameplay interval after the puzzle opens. Native recording
+        # can lose startup frames until the first simulator display update.
+        deadline = time.monotonic() + 35
         remaining = list(groups[index])
         while time.monotonic() < deadline:
             if remaining:
-                batch, remaining = remaining[:3], remaining[3:]
-                paint(batch)
-            time.sleep(min(.6, max(0, deadline - time.monotonic())))
+                paint([remaining.pop(0)])
+            time.sleep(min(.3, max(0, deadline - time.monotonic())))
         groups[index] = remaining
     finally:
         stop_recording()
@@ -228,8 +236,15 @@ def gameplay(meta, art):
         if not group:
             continue
         tap(f"Color {i + 1},")
-        for start in range(0, len(group), 12):
-            paint(group[start:start + 12])
+        paint(group)
+        # Report the actual accessibility progress after each color. A
+        # completed final color navigates automatically to the result page.
+        try:
+            el = find(f"Color {i + 1},", timeout=2)
+            label = wd("GET", "/element/" + el + "/attribute/label")
+            print("Native color progress:", label, flush=True)
+        except RuntimeError:
+            pass
     find("Done", timeout=30)
     shot("06-completed-artwork")
     tap("Done")
@@ -446,7 +461,7 @@ def main():
         try:
             stop_recording()
             if SESSION:
-                wd("DELETE", "")
+                request("DELETE", "/session/" + SESSION, timeout=20)
         finally:
             if SERVER:
                 SERVER.terminate()
