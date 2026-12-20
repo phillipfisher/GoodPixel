@@ -137,7 +137,8 @@ def dismiss_overlay():
             return
         except RuntimeError:
             pass
-    tap_xy(8, 8)
+    # Bottom sheets and dialogs sit under a scrim; tap an empty upper area.
+    tap_xy(512, 300)
     time.sleep(.6)
 
 
@@ -270,13 +271,19 @@ def artwork():
     shot("08-artwork-in-progress")
     tap("Completed")
     shot("09-artwork-completed")
-    tap("More actions")
+    # The tile's "..." button is drawn on the canvas and is not in the
+    # accessibility tree, so tap its position relative to the tile.
+    try:
+        tap("More actions", timeout=3)
+    except RuntimeError:
+        r = rect(find("Sunflower", timeout=10))
+        tap_xy(r["x"] + r["width"] - 26, r["y"] + 29)
     shot("09a-artwork-actions")
-    tap("Cancel")
+    dismiss_overlay()
     tap("All")
     tap("Sort")
     shot("10-artwork-sort")
-    tap("Cancel")
+    dismiss_overlay()
 
 
 def create():
@@ -284,9 +291,15 @@ def create():
     shot("11-create")
     tap("Choose a photo", wait=1)
     # Only the simulator seed image is present. PHPicker uses an accessible cell.
-    cell = find(query="type == 'XCUIElementTypeCell' AND visible == 1", timeout=30)
-    r = rect(cell)
-    tap_xy(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
+    try:
+        cell = find(query="type == 'XCUIElementTypeCell' AND visible == 1", timeout=8)
+        r = rect(cell)
+        tap_xy(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
+    except RuntimeError:
+        # The iOS 26 photo picker does not expose cells; tap the second grid
+        # thumbnail (a seeded photo) in the 1024x1366 point iPad layout.
+        tap_xy(326, 319)
+        time.sleep(1)
     try:
         find("Next", timeout=8)
     except RuntimeError:
