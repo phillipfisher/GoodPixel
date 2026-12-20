@@ -19,7 +19,7 @@ BUNDLE_ID = "com.phillipfisher.goodpixel"
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "METADATA_REJECTED", "REJECTED", "INVALID_BINARY"}
 VERSION_FIELDS = {"description": 4000, "promotionalText": 170, "keywords": 100,
                   "supportUrl": 2048, "marketingUrl": 2048, "whatsNew": 4000}
-APP_FIELDS = {"privacyPolicyUrl": 2048, "subtitle": 30}
+APP_FIELDS = {"privacyPolicyUrl": 2048, "name": 30, "subtitle": 30}
 META_PATH = Path(__file__).resolve().parents[2] / "appstore/listing.json"
 
 

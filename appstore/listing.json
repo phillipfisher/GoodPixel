@@ -2,7 +2,7 @@
   "appId": "6849277743",
   "bundleId": "com.phillipfisher.goodpixel",
   "platform": "IOS",
-  "version": "1.0",
+  "version": "1.0.1",
   "locale": "en-US",
   "copyright": "2026 Phillip Fisher",
   "versionMetadata": {
@@ -13,6 +13,8 @@
     "marketingUrl": "https://phillipfisher.github.io/GoodPixel.Website/"
   },
   "appMetadata": {
-    "privacyPolicyUrl": "https://phillipfisher.github.io/GoodPixel.Website/privacy/"
+    "privacyPolicyUrl": "https://phillipfisher.github.io/GoodPixel.Website/privacy/",
+    "name": "Good Pixel: Color by Number",
+    "subtitle": "Ad-Free Pixel Art Coloring"
   }
 }

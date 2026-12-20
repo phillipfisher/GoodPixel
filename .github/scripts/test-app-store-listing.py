@@ -54,6 +54,7 @@ class Tests(unittest.TestCase):
         # a future legitimate edit to the version field.
         self.config["version"] = "1.0"
         self.config["appMetadata"].pop("subtitle", None)
+        self.config["appMetadata"].pop("name", None)
         listing.validate(self.config)
         self.api = FakeApple()
 
@@ -62,6 +63,20 @@ class Tests(unittest.TestCase):
         bad["versionMetadata"]["keywords"] = "a" * 101
         with self.assertRaises(ValueError):
             listing.validate(bad)
+
+    def test_name_and_subtitle(self):
+        self.config["appMetadata"].update(name="Good Pixel: Color by Number", subtitle="Ad-Free Pixel Art Coloring")
+        listing.validate(self.config)
+        listing.sync(self.api, self.config, apply=True)
+        self.assertEqual(self.api.info_loc["attributes"]["name"], self.config["appMetadata"]["name"])
+        self.assertEqual(self.api.info_loc["attributes"]["subtitle"], self.config["appMetadata"]["subtitle"])
+        listing.sync(self.api, self.config, apply=True)
+        self.assertEqual(len(self.api.patches), 3)
+        for field in ("name", "subtitle"):
+            bad = copy.deepcopy(self.config)
+            bad["appMetadata"][field] = "a" * 31
+            with self.assertRaises(ValueError):
+                listing.validate(bad)
 
     def test_unknown_field_rejected(self):
         self.config["appMetadata"]["releaseType"] = "AFTER_APPROVAL"
