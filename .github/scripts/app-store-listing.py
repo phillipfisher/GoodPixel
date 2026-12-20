@@ -113,6 +113,8 @@ class Apple:
                                "Accept": "application/json", "Content-Type": "application/json"})
         try:
             with self.opener.open(req, timeout=45) as response:
+                if response.status == 204:
+                    return {}
                 return json.load(response)
         except HTTPError as e:
             # Do not print headers, tokens, raw responses, or credentials.
@@ -265,3 +267,4 @@ if __name__ == "__main__":
         main()
     except (ValueError, RuntimeError, OSError, KeyError) as e:
         raise SystemExit(f"Listing sync failed: {e}") from None
+

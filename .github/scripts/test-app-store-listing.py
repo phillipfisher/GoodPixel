@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import Mock, MagicMock
 
 spec = importlib.util.spec_from_file_location("listing", Path(__file__).with_name("app-store-listing.py"))
 listing = importlib.util.module_from_spec(spec)
@@ -152,6 +153,16 @@ class Tests(unittest.TestCase):
             import base64
             self.assertEqual(len(base64.urlsafe_b64decode(jwt.split(".")[-1] + "==")), 64)
 
+    def test_no_content_response(self):
+        api = listing.Apple("test-issuer", "test-key", Path("unused"))
+        api.token = Mock(return_value="test")
+        api.opener = Mock()
+        response = MagicMock()
+        response.__enter__.return_value.status = 204
+        api.opener.open.return_value = response
+        self.assertEqual(api.request("DELETE", "/v1/appAssetLibraryPlacements/old"), {})
+
 
 if __name__ == "__main__":
     unittest.main()
+

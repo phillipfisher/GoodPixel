@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 s=importlib.util.spec_from_file_location("assets",Path(__file__).with_name("app-store-assets.py"));m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
 class Tests(unittest.TestCase):
     def test_assets_present(self):
@@ -47,6 +48,49 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError): m.targets(ref,a)
     def test_upload_requires_exact_ranges(self):
         with self.assertRaises(ValueError): m.upload_parts(b'123',[{'offset':0,'length':2}])
+    def test_only_reused_header_is_replaceable(self):
+        old={"id":"p-old","relationships":{"image":m.relationship("appAssetLibraryImages","old")}}
+        self.assertEqual(m.search_replacement([old],{"new"},{ "old":"header"},{"old"},m.SEARCH_RESULTS,1),old)
+        for kind,header_ids in ((m.HEADER,{"old"}),(m.SEARCH_RESULTS,set()),(m.SCREEN,{"old"})):
+            with self.assertRaises(ValueError):
+                m.search_replacement([old],{"new"},{"old":"header"},header_ids,kind,1)
+        self.assertIsNone(m.search_replacement([],{"new"}, {},{"old"},m.SEARCH_RESULTS,1))
+    def test_search_replace_and_restore(self):
+        old={"id":"p-old","relationships":{"image":m.relationship("appAssetLibraryImages","old")}}
+        loc={"id":"localization"}
+        group="DEFAULT_PROFILE"
+        class Api:
+            def __init__(self,fail):
+                self.current=[old]; self.calls=[]; self.fail=fail
+            def request(self,method,path,payload=None):
+                self.calls.append((method,path))
+                if method=="DELETE":
+                    if path!="/v1/appAssetLibraryPlacements/p-old": raise AssertionError(path)
+                    self.current=[]
+                    return {}
+                data=payload["data"]
+                if method!="POST" or path!="/v1/appAssetLibraryPlacements": raise AssertionError(path)
+                if data["attributes"]!={"placementType":m.SEARCH_RESULTS,"placementGroup":group}: raise AssertionError(data)
+                identifier=data["relationships"]["image"]["data"]["id"]
+                if self.fail and identifier=="new": raise RuntimeError("simulated failure")
+                item={"id":"p-"+identifier,"relationships":data["relationships"]}
+                self.current=[item]
+                return {"data":item}
+        for fail in (False,True):
+            api=Api(fail)
+            with patch.object(m,"placements",side_effect=lambda *args:api.current):
+                if fail:
+                    with self.assertRaisesRegex(RuntimeError,"prior search placement restored"):
+                        m.replace_search_placement(api,loc,group,old,"new")
+                    self.assertEqual(m.image_id(api.current[0]),"old")
+                else:
+                    actual=m.replace_search_placement(api,loc,group,old,"new")
+                    self.assertEqual(m.image_id(actual[0]),"new")
+    def test_search_replace_rejects_concurrent_change(self):
+        old={"id":"old","relationships":{"image":m.relationship("appAssetLibraryImages","previous")}}
+        with patch.object(m,"placements",return_value=[]):
+            with self.assertRaisesRegex(ValueError,"changed unexpectedly"):
+                m.replace_search_placement(None,{"id":"loc"},"DEFAULT_PROFILE",old,"new")
     def test_relationship_payload(self):
         self.assertEqual(m.relationship('images','x'),{'data':{'type':'images','id':'x'}})
 if __name__=='__main__':unittest.main()
