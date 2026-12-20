@@ -18,6 +18,7 @@ spec.loader.exec_module(listing)
 ROOT = Path(__file__).resolve().parents[2] / "appstore"
 SCREEN = "APP_SCREENSHOT"
 HEADER = "PRODUCT_PAGE_HEADER_ASSET"
+SEARCH_RESULTS = "APP_STORE_SEARCH_RESULTS_ASSET"
 SCREEN_CAT = "APP_SCREENSHOTS_AND_PREVIEWS"
 CREATIVE_CAT = "CREATIVE_ASSETS"
 READY = {"PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "ACCEPTED", "APPROVED"}
@@ -25,15 +26,15 @@ READY = {"PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN
 
 def load_assets():
     assets = []
-    for directory, dims, category in (("iphone", (1206, 2622), SCREEN_CAT), ("ipad", (2048, 2732), SCREEN_CAT), ("promo", (5244, 2950), CREATIVE_CAT)):
+    for directory, dims, category in (("iphone", (1206, 2622), SCREEN_CAT), ("ipad", (2048, 2732), SCREEN_CAT), ("promo", (5244, 2950), CREATIVE_CAT), ("search", (1920, 1280), CREATIVE_CAT)):
         for path in sorted((ROOT / "assets" / directory).glob("*.png")):
             content = path.read_bytes()
             if content[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" or struct.unpack(">II", content[16:24]) != dims or content[24:26] != b"\x08\x02":
                 raise ValueError(f"Invalid RGB PNG or dimensions: {path.name}")
             name = "GoodPixel-" + hashlib.sha256(content).hexdigest()[:24] + "-" + path.stem[:42]
             assets.append({"path": path, "content": content, "dims": dims, "category": category, "device": directory, "name": name})
-    if not 1 <= sum(a["device"] == "iphone" for a in assets) <= 10 or not 1 <= sum(a["device"] == "ipad" for a in assets) <= 10 or sum(a["category"] == CREATIVE_CAT for a in assets) != 1:
-        raise ValueError("Expected 1-10 screenshots each for iPhone and iPad, and one universal header")
+    if not 1 <= sum(a["device"] == "iphone" for a in assets) <= 10 or not 1 <= sum(a["device"] == "ipad" for a in assets) <= 10 or sum(a["device"] == "promo" for a in assets) != 1 or sum(a["device"] == "search" for a in assets) != 1:
+        raise ValueError("Expected 1-10 screenshots each for iPhone and iPad, one universal header, and one dedicated search-results image")
     return assets
 
 
@@ -69,6 +70,7 @@ def preflight(api, config):
 
 def targets(ref, asset):
     dims = asset["dims"]
+    placement_type = SCREEN if asset["category"] == SCREEN_CAT else SEARCH_RESULTS if asset["device"] == "search" else HEADER
     specs = {s["specId"] for s in ref["imageSpecs"]
              if s["dimensions"]["minWidth"] <= dims[0] <= s["dimensions"]["maxWidth"]
              and s["dimensions"]["minHeight"] <= dims[1] <= s["dimensions"]["maxHeight"]
@@ -81,9 +83,7 @@ def targets(ref, asset):
     result = []
     for typ in ref["placementTypes"]:
         tid = typ["placementTypeId"]
-        if asset["category"] == SCREEN_CAT:
-            if tid != SCREEN: continue
-        elif tid != HEADER: continue
+        if tid != placement_type: continue
         if asset["category"] not in typ["acceptsAssetCategories"]: continue
         candidates = []
         for mapping in typ["specMappings"]:
@@ -100,8 +100,8 @@ def targets(ref, asset):
             if len(preferred) == 1: candidates = preferred
             else: raise ValueError(f"Ambiguous {asset['device']} placement: {[c[1] for c in candidates]}")
         result.extend(candidates)
-    if not result or (asset["category"] == CREATIVE_CAT and not any(t[0] == HEADER for t in result)):
-        raise ValueError(f"No compatible Apple placement for {asset['path'].name}; specs={sorted(specs)}; available placement types={[(t['placementTypeId'], t['acceptsAssetCategories'], t['specMappings']) for t in ref['placementTypes'] if t['placementTypeId'] in (SCREEN, HEADER)]}; policy groups={policies.get(SCREEN) if asset['category']==SCREEN_CAT else policies.get(HEADER)}")
+    if not result:
+        raise ValueError(f"No compatible Apple placement for {asset['path'].name}; specs={sorted(specs)}; available placement types={[(t['placementTypeId'], t['acceptsAssetCategories'], t['specMappings']) for t in ref['placementTypes'] if t['placementTypeId'] == placement_type]}; policy groups={policies.get(placement_type)}")
     return result
 
 
@@ -229,3 +229,4 @@ def main():
 if __name__=="__main__":
     try: main()
     except (ValueError,RuntimeError,OSError,KeyError) as e: raise SystemExit(f"Asset sync failed: {e}") from None
+
