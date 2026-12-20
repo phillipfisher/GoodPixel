@@ -8,6 +8,7 @@ public partial class App : MauiWinUIApplication
     public App()
     {
         InitializeComponent();
+        UnhandledException += (_, e) => WindowsActivation.LogCrash(e.Exception);
     }
 
     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();

@@ -37,6 +37,20 @@ internal static class WindowsActivation
     public static bool IsCandidate(string arg) =>
         !arg.StartsWith('-') && !arg.StartsWith('/') && File.Exists(arg);
 
+    /// <summary>Writes an unhandled exception to a local log (never sent anywhere) to aid support.</summary>
+    public static void LogCrash(Exception? ex)
+    {
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GoodPixel", "logs");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "crash.log"), $"{DateTimeOffset.Now:O}{Environment.NewLine}{ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch (Exception logEx) when (logEx is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
     private static void Enqueue(string path)
     {
         var name = Path.GetFileName(path);

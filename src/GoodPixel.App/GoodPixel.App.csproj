@@ -83,6 +83,6 @@
   </ItemGroup>
 
   <!-- The XAML compiler's first pass needs the typed resource accessor, which is normally generated later. -->
-  <Target Name="GoodPixelResourcesBeforeXaml" BeforeTargets="MarkupCompilePass1" DependsOnTargets="ResolveAssemblyReferences;SplitResourcesByCulture;CoreResGen" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'" />
+  <Target Name="GoodPixelResourcesBeforeXaml" BeforeTargets="MarkupCompilePass1" DependsOnTargets="ResolveAssemblyReferences;PrepareResourceNames;CoreResGen" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'" />
 
 </Project>

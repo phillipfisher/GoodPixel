@@ -79,7 +79,74 @@ public sealed class PlayPage : AppPage
         _saveTimer.Interval = TimeSpan.FromSeconds(1);
         _saveTimer.Tick += OnSaveTick;
         _saveTimer.Start();
+#if WINDOWS
+        AttachKeys();
+#endif
     }
+
+#if WINDOWS
+    private Microsoft.UI.Xaml.UIElement? _keyHost;
+
+    private void AttachKeys()
+    {
+        DetachKeys();
+        _keyHost = (Window?.Handler?.PlatformView as Microsoft.UI.Xaml.Window)?.Content;
+        if (_keyHost is not null)
+        {
+            _keyHost.KeyDown += OnKeyDown;
+        }
+    }
+
+    private void DetachKeys()
+    {
+        if (_keyHost is not null)
+        {
+            _keyHost.KeyDown -= OnKeyDown;
+            _keyHost = null;
+        }
+    }
+
+    /// <summary>Desktop keyboard play: arrows pan, +/- zoom, 1-9 pick a colour, Esc leaves.</summary>
+    private void OnKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (IsDialogOpen)
+        {
+            return;
+        }
+
+        const double step = 48;
+        var handled = true;
+        var key = (int)e.Key;
+        switch (e.Key)
+        {
+            case Windows.System.VirtualKey.Left: _canvas.PanViewBy(step, 0); break;
+            case Windows.System.VirtualKey.Right: _canvas.PanViewBy(-step, 0); break;
+            case Windows.System.VirtualKey.Up: _canvas.PanViewBy(0, step); break;
+            case Windows.System.VirtualKey.Down: _canvas.PanViewBy(0, -step); break;
+            case Windows.System.VirtualKey.Add:
+            case (Windows.System.VirtualKey)187: _canvas.ZoomBy(1.25); break;
+            case Windows.System.VirtualKey.Subtract:
+            case (Windows.System.VirtualKey)189: _canvas.ZoomBy(0.8); break;
+            case Windows.System.VirtualKey.Escape: _ = LeaveAsync(); break;
+            default:
+                var digit = key is >= 49 and <= 57 ? key - 49 : key is >= 97 and <= 105 ? key - 97 : -1;
+                if (digit >= 0 && digit < _board.Puzzle.Palette.Count)
+                {
+                    _palette.Select(digit);
+                    _canvas.SelectedIndex = digit;
+                    _viewDirty = true;
+                }
+                else
+                {
+                    handled = false;
+                }
+
+                break;
+        }
+
+        e.Handled = handled;
+    }
+#endif
 
     protected override void OnDisappearing()
     {
@@ -95,6 +162,9 @@ public sealed class PlayPage : AppPage
         }
 
         _canvas.CancelGestures();
+#if WINDOWS
+        DetachKeys();
+#endif
         _ = SaveAsync();
     }
 
@@ -118,17 +188,16 @@ public sealed class PlayPage : AppPage
         }
 
         // Landscape phones and wide tablets put the palette beside the canvas.
-        var side = width > height * 1.15;
-        if (side != _side)
+        var layout = Core.Geometry.PlayLayout.Compute(width, height, DeviceInfo.Platform == DevicePlatform.WinUI);
+        if (layout.Side != _side)
         {
-            Arrange(side);
+            Arrange(layout.Side);
         }
 
-        var panelWidth = side ? Math.Clamp(width * 0.26, 200, 320) : Math.Min(width, 720);
-        _palette.Configure(side, panelWidth, side ? height : height * 0.4);
-        if (side)
+        _palette.Configure(layout.Side, layout.PanelWidth, layout.PanelHeight);
+        if (layout.Side)
         {
-            _palette.WidthRequest = panelWidth;
+            _palette.WidthRequest = layout.PanelWidth;
         }
     }
 
