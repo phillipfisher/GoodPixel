@@ -128,6 +128,19 @@ def section(name, action):
             raise
 
 
+def dismiss_overlay():
+    # iPad presents pickers as popovers without a Cancel button; fall back
+    # to tapping outside the popover to dismiss it.
+    for label in ("Cancel", "Close", "Done"):
+        try:
+            tap(label, timeout=2)
+            return
+        except RuntimeError:
+            pass
+    tap_xy(8, 8)
+    time.sleep(.6)
+
+
 def settings_page(label, file):
     tab("Settings")
     tap(label)
@@ -354,7 +367,7 @@ def settings():
     shot("29-manage-storage")
     tap("Download storage limit")
     shot("30-storage-limit-picker")
-    tap("Cancel")
+    dismiss_overlay()
     tap("Remove downloaded puzzles")
     shot("31-remove-downloads")
     back()
