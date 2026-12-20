@@ -1,4 +1,5 @@
 """Manual, simulator-only UI capture. Uses the shipping UI, not a mock."""
+import http.client
 import io
 import json
 import os
@@ -15,6 +16,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 SHOTS = OUT / "screenshots"
 SHOTS.mkdir(exist_ok=True)
 BUNDLE = "com.phillipfisher.goodpixel"
+DEVICE = os.environ.get("CAPTURE_DEVICE", "ipad")
+if DEVICE not in ("ipad", "iphone-duo"):
+    raise ValueError("Unsupported capture device: " + DEVICE)
 URL = "http://127.0.0.1:4723"
 SESSION = None
 UDID = None
@@ -128,9 +132,42 @@ def section(name, action):
             raise
 
 
+def dismiss_overlay():
+    # iPad presents pickers as popovers without a Cancel button; fall back
+    # to tapping outside the popover to dismiss it.
+    for label in ("Cancel", "Close", "Done"):
+        try:
+            tap(label, timeout=2)
+            return
+        except RuntimeError:
+            pass
+    # Bottom sheets and dialogs sit under a scrim; tap an empty upper area.
+    if DEVICE == "ipad":
+        tap_xy(512, 300)
+    else:
+        window = wd("GET", "/window/rect")
+        tap_xy(window["width"] / 2, window["height"] * .12)
+    time.sleep(.6)
+
+
+def tap_scroll(label):
+    if DEVICE == "ipad":
+        return tap(label)
+    # Settings may extend below the phone viewport. Scroll only as needed.
+    for direction in ("up", "down"):
+        for _ in range(4):
+            try:
+                return tap(label, timeout=2)
+            except RuntimeError:
+                wd("POST", "/execute/sync", {"script": "mobile: swipe",
+                                           "args": [{"direction": direction}]})
+                time.sleep(.5)
+    return tap(label, timeout=5)
+
+
 def settings_page(label, file):
     tab("Settings")
-    tap(label)
+    tap_scroll(label)
     shot(file)
     back()
 
@@ -257,27 +294,46 @@ def artwork():
     shot("08-artwork-in-progress")
     tap("Completed")
     shot("09-artwork-completed")
-    tap("More actions")
+    # The tile's "..." button is drawn on the canvas and is not in the
+    # accessibility tree, so tap its position relative to the tile.
+    try:
+        tap("More actions", timeout=3)
+    except RuntimeError:
+        r = rect(find("Sunflower", timeout=10))
+        tap_xy(r["x"] + r["width"] - 26, r["y"] + 29)
     shot("09a-artwork-actions")
-    tap("Cancel")
+    dismiss_overlay()
     tap("All")
     tap("Sort")
     shot("10-artwork-sort")
-    tap("Cancel")
+    dismiss_overlay()
 
 
 def create():
     tab("Create")
     shot("11-create")
     tap("Choose a photo", wait=1)
-    # Only the simulator seed image is present. PHPicker uses an accessible cell.
-    cell = find(query="type == 'XCUIElementTypeCell' AND visible == 1", timeout=30)
-    r = rect(cell)
-    tap_xy(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
-    try:
-        find("Next", timeout=8)
-    except RuntimeError:
-        tap("Add", timeout=8)
+    # The iOS 26 photo picker exposes thumbnails as images labelled "Photo, ...".
+    # Tap a non-seed photo, retrying once if the first tap is dropped.
+    photo = "type == 'XCUIElementTypeImage' AND name == 'PXGGridLayout-Info' AND visible == 1"
+    find(query=photo, timeout=30)
+    for attempt in range(2):
+        items = wd("POST", "/elements", {"using": "-ios predicate string", "value": photo})
+        el = items[1]["element-6066-11e4-a52e-4f735466cecf"] if len(items) > 1 else \
+            items[0]["element-6066-11e4-a52e-4f735466cecf"]
+        r = rect(el)
+        tap_xy(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
+        time.sleep(1.5)
+        try:
+            find("Next", timeout=8)
+            break
+        except RuntimeError:
+            try:
+                tap("Add", timeout=3)
+                break
+            except RuntimeError:
+                if attempt:
+                    raise
     find("Crop area", timeout=30)
     shot("12-crop-photo")
     tap("Next")
@@ -292,10 +348,10 @@ def create():
     shot("15-advanced-puzzle-preview")
     tap("Resolution")
     shot("16-resolution-picker")
-    tap("Cancel")
+    dismiss_overlay()
     tap("Color count")
     shot("17-color-count-picker")
-    tap("Cancel")
+    dismiss_overlay()
     tap("Create Puzzle", wait=2)
     find("Puzzle canvas", timeout=45)
     shot("18-created-puzzle-gameplay")
@@ -304,22 +360,27 @@ def create():
 
 def backup():
     tab("Settings")
-    tap("Backup & Restore")
+    tap_scroll("Backup & Restore")
     shot("24-backup-restore")
     tap("Export Backup")
     shot("24a-export-backup")
     tap("Save to Files", wait=2)
     try:
-        tap("On My iPad", timeout=5)
+        tap("On My iPad" if DEVICE == "ipad" else "On My iPhone", timeout=5)
     except RuntimeError:
         pass
-    tap("Save", timeout=15, wait=2)
+    tap(query="type == 'XCUIElementTypeButton' AND label == 'Save' AND visible == 1", timeout=15, wait=2)
     tap("Restore Backup", wait=2)
     try:
-        tap("Recents", timeout=5)
+        tap("On My iPad" if DEVICE == "ipad" else "On My iPhone", timeout=5)
     except RuntimeError:
         pass
-    tap("GoodPixel-Backup-", timeout=20, wait=2)
+    try:
+        tap("GoodPixel-Backup-", timeout=10, wait=2)
+    except RuntimeError:
+        # Backups are saved inside the app's folder on the device.
+        tap("Good Pixel", timeout=10, wait=1.5)
+        tap("GoodPixel-Backup-", timeout=15, wait=2)
     find("Merge Backup", timeout=30)
     shot("24b-restore-review")
     tap("Cancel")
@@ -350,30 +411,30 @@ def settings():
         section(name, lambda label=label, name=name: settings_page(label, name))
     section("backup", backup)
     tab("Settings")
-    tap("Manage Storage")
+    tap_scroll("Manage Storage")
     shot("29-manage-storage")
     tap("Download storage limit")
     shot("30-storage-limit-picker")
-    tap("Cancel")
-    tap("Remove downloaded puzzles")
+    dismiss_overlay()
+    tap_scroll("Remove downloaded puzzles")
     shot("31-remove-downloads")
     back()
-    tap("Clear completed artwork")
+    tap_scroll("Clear completed artwork")
     shot("31a-clear-completed-dialog")
     try:
         tap("Cancel", timeout=3)
     except RuntimeError:
         tap("OK")
     back()
-    tap("About Good Pixel")
+    tap_scroll("About Good Pixel")
     shot("32-about")
-    tap("Open Puzzle Format")
+    tap_scroll("Open Puzzle Format")
     shot("33-open-puzzle-format")
     back()
-    tap("Open-Source Licenses")
+    tap_scroll("Open-Source Licenses")
     shot("34-open-source-licenses")
     back()
-    tap("Privacy")
+    tap_scroll("Privacy")
     shot("35-about-privacy")
     back()
     back()
@@ -390,8 +451,17 @@ def setup():
                                  tuple(map(int, r["version"].split(".")))), reverse=True)
     print("Available iOS runtimes:", [r["version"] for r in runtimes], flush=True)
     types = json.loads(sim("list", "devicetypes", "-j"))["devicetypes"]
-    candidates = [d for d in types if "iPad" in d["name"] and "13-inch" in d["name"]]
-    candidates.sort(key=lambda d: ("iPad Air 13-inch (M4)" not in d["name"], "iPad Air" not in d["name"]))
+    if DEVICE == "iphone-duo":
+        # Only the genuine Duo simulator is acceptable; its specialized
+        # runtime advertises the matching CoreSimulator device identifier.
+        candidates = [d for d in types
+                      if d["identifier"] == "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo"]
+        runtimes.sort(key=lambda r: any(d.get("identifier") ==
+                      "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo"
+                      for d in r.get("supportedDeviceTypes", [])), reverse=True)
+    else:
+        candidates = [d for d in types if "iPad" in d["name"] and "13-inch" in d["name"]]
+        candidates.sort(key=lambda d: ("iPad Air 13-inch (M4)" not in d["name"], "iPad Air" not in d["name"]))
     (OUT / "simulator-inventory.json").write_text(json.dumps({
         "runtimes": runtimes, "device_types": candidates}, indent=2))
     for runtime in runtimes:
@@ -405,7 +475,7 @@ def setup():
         if UDID:
             break
     if not UDID:
-        raise RuntimeError("No compatible 13-inch iPad simulator type/runtime")
+        raise RuntimeError(f"No compatible simulator type/runtime for {DEVICE}; no device substitution")
     print("Simulator:", device["name"], runtime["version"], UDID, flush=True)
     sim("boot", UDID)
     sim("bootstatus", UDID, "-b")
@@ -445,8 +515,18 @@ def setup():
             "appium:wdaLaunchTimeout": 300000, "appium:wdaConnectionTimeout": 180000,
             "appium:showXcodeLog": True, "appium:waitForIdleTimeout": 1}
     print("Starting headless Appium session (including cold WDA build)", flush=True)
-    SESSION = request("POST", "/session", {"capabilities": {"alwaysMatch": caps, "firstMatch": [{}]}},
-                      timeout=900)["sessionId"]
+    SESSION = None
+    for attempt in range(3):
+        try:
+            SESSION = request("POST", "/session",
+                              {"capabilities": {"alwaysMatch": caps, "firstMatch": [{}]}},
+                              timeout=900)["sessionId"]
+            break
+        except (OSError, urllib.error.URLError, http.client.HTTPException, RuntimeError) as exc:
+            print(f"::warning::Appium session attempt {attempt + 1} failed: {exc}", flush=True)
+            if attempt == 2:
+                raise
+            time.sleep(10)
     print("Appium session established", flush=True)
     find("Discover tab", timeout=60)
     return meta, art
