@@ -32,12 +32,12 @@ def sim(*args):
     return sh("xcrun", "simctl", *args)
 
 
-def request(method, path, body=None):
+def request(method, path, body=None, *, timeout=180):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(URL + path, data=data, method=method,
                                  headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=180) as response:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
             return json.load(response)["value"]
     except urllib.error.HTTPError as exc:
         raise RuntimeError(exc.read().decode()) from exc
@@ -407,13 +407,21 @@ def setup():
             time.sleep(1)
     else:
         raise RuntimeError("Appium did not start")
+    # The CI simulator is already booted without a window. Do not let Appium
+    # restart it to bring up DeviceHub or restart system services for localization.
+    # The new simulator has the runner's default English locale.
+    # The initial request must also allow time for the cold WebDriverAgent build.
     caps = {"platformName": "iOS", "appium:automationName": "XCUITest",
             "appium:udid": UDID, "appium:bundleId": BUNDLE, "appium:noReset": True,
-            "appium:orientation": "PORTRAIT", "appium:language": "en",
-            "appium:locale": "en_US", "appium:newCommandTimeout": 180,
-            "appium:wdaLaunchTimeout": 180000, "appium:wdaConnectionTimeout": 180000,
-            "appium:waitForIdleTimeout": 1}
-    SESSION = request("POST", "/session", {"capabilities": {"alwaysMatch": caps, "firstMatch": [{}]}})["sessionId"]
+            "appium:platformVersion": runtime["version"], "appium:deviceName": device["name"],
+            "appium:isHeadless": True, "appium:orientation": "PORTRAIT",
+            "appium:skipSyncUiDialogTranslation": True, "appium:newCommandTimeout": 180,
+            "appium:wdaLaunchTimeout": 300000, "appium:wdaConnectionTimeout": 180000,
+            "appium:showXcodeLog": True, "appium:waitForIdleTimeout": 1}
+    print("Starting headless Appium session (including cold WDA build)", flush=True)
+    SESSION = request("POST", "/session", {"capabilities": {"alwaysMatch": caps, "firstMatch": [{}]}},
+                      timeout=900)["sessionId"]
+    print("Appium session established", flush=True)
     find("Discover tab", timeout=60)
     return meta, art
 
@@ -428,6 +436,11 @@ def main():
         section("settings", settings)
     except Exception as exc:
         errors.append(str(exc))
+        if UDID:
+            try:
+                sim("io", UDID, "screenshot", str(OUT / "setup-or-capture-failure.png"))
+            except Exception:
+                pass
         raise
     finally:
         try:
