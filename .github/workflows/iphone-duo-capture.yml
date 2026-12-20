@@ -2,6 +2,11 @@ name: iPhone Duo Screen Capture
 
 on:
   workflow_dispatch:
+  push:
+    branches: [diagnostics/iphone-duo-capture]
+    paths:
+      - '.github/workflows/iphone-duo-capture.yml'
+      - '.github/scripts/ipad-capture.py'
 
 permissions:
   contents: read
