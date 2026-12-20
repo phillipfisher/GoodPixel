@@ -383,9 +383,12 @@ def setup():
     print("Simulator:", device["name"], runtime["version"], UDID, flush=True)
     sim("boot", UDID)
     sim("bootstatus", UDID, "-b")
-    sim("status_bar", UDID, "override", "--time", "9:41", "--dataNetwork", "wifi",
-        "--wifiMode", "active", "--wifiBars", "3", "--batteryState", "unplugged", "--batteryLevel", "100")
-    sim("ui", UDID, "appearance", "light")
+    try:
+        sim("status_bar", UDID, "override", "--time", "9:41", "--dataNetwork", "wifi",
+            "--wifiMode", "active", "--wifiBars", "3", "--batteryState", "discharging", "--batteryLevel", "100")
+        sim("ui", UDID, "appearance", "light")
+    except subprocess.CalledProcessError as exc:
+        print(f"::warning::Optional simulator appearance override failed: {exc}", flush=True)
     meta, art = pick_package()
     seed = OUT.parent / "capture-seed.png"
     art.resize((512, 512), Image.Resampling.NEAREST).save(seed)
