@@ -155,9 +155,9 @@ def dismiss_overlay():
     time.sleep(.6)
 
 
-def tap_scroll(label):
+def tap_scroll(label, *, activate=True):
     if DEVICE == "ipad":
-        return tap(label)
+        return tap(label) if activate else find(label)
     # Duo's logical display is larger than the actual app content and the
     # fixed tab strip/footer clip rows. WDA may mark partially clipped rows
     # visible even when their center is outside the scroll viewport.
@@ -195,12 +195,12 @@ def tap_scroll(label):
                     break
                 parent = parents.get(parent)
             if view is None and target.get("visible") == "true":
-                return tap(label)
+                return tap(label) if activate else find(label)
         if view is None:
             views = [n for n in root.iter("XCUIElementTypeScrollView")
                      if n.get("visible") == "true"]
             if not views:
-                return tap(label)
+                return tap(label) if activate else find(label)
             view = max(views, key=lambda n: bounds(n)[2] * bounds(n)[3])
         x, y, w, h = bounds(view)
         if target is not None:
@@ -208,8 +208,9 @@ def tap_scroll(label):
             cy = ty + th / 2
             cx = tx + tw / 2
             if target.get("visible") == "true" and y + 12 <= cy <= y + h - 12 and x <= cx <= x + w:
-                tap_xy(cx, cy)
-                time.sleep(.7)
+                if activate:
+                    tap_xy(cx, cy)
+                    time.sleep(.7)
                 return
             drag(view, cy > y + h / 2)
         else:
@@ -407,7 +408,10 @@ def create():
     tap("Resolution")
     shot("16-resolution-picker")
     dismiss_overlay()
-    tap("Color count")
+    tap_scroll("Color count")
+    if DEVICE == "iphone-duo":
+        # Confirm the actual picker opened, not a clipped row or footer.
+        find("2 colors", timeout=8)
     shot("17-color-count-picker")
     dismiss_overlay()
     tap("Create Puzzle", wait=2)
@@ -440,9 +444,19 @@ def backup():
         # Backups are saved inside the app's folder on the device.
         tap("Good Pixel", timeout=10, wait=1.5)
         tap("GoodPixel-Backup-", timeout=15, wait=2)
-    find("Merge Backup", timeout=30)
-    shot("24b-restore-review")
-    tap("Cancel")
+    if DEVICE == "iphone-duo":
+        # Restore review is tall on the folded display; the merge/cancel
+        # controls are below the viewport. Capture both portions without
+        # actually merging or changing user data.
+        find("Artwork to add:", timeout=30)
+        shot("24b-restore-review")
+        tap_scroll("Merge Backup", activate=False)
+        shot("24c-restore-review-actions")
+        tap_scroll("Cancel")
+    else:
+        find("Merge Backup", timeout=30)
+        shot("24b-restore-review")
+        tap("Cancel")
     back()
 
 
