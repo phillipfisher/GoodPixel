@@ -13,7 +13,6 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
-      APPIUM_HOME: ${{ runner.temp }}/goodpixel-appium
       CAPTURE_DIR: ${{ github.workspace }}/artifacts/ipad-capture
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +36,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export APPIUM_HOME="$RUNNER_TEMP/goodpixel-appium"
+          echo "APPIUM_HOME=$APPIUM_HOME" >> "$GITHUB_ENV"
           mkdir -p "$CAPTURE_DIR"
           npm install --prefix "$RUNNER_TEMP/goodpixel-tools" appium@3
           "$RUNNER_TEMP/goodpixel-tools/node_modules/.bin/appium" driver install xcuitest
