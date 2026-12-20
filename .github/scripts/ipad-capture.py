@@ -346,7 +346,7 @@ def backup():
         tap("On My iPad", timeout=5)
     except RuntimeError:
         pass
-    tap(query="type == 'XCUIElementTypeButton' AND name == 'Save' AND visible == 1", timeout=15, wait=2)
+    tap(query="type == 'XCUIElementTypeButton' AND label == 'Save' AND visible == 1", timeout=15, wait=2)
     tap("Restore Backup", wait=2)
     try:
         tap("On My iPad", timeout=5)
