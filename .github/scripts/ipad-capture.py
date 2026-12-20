@@ -290,20 +290,27 @@ def create():
     tab("Create")
     shot("11-create")
     tap("Choose a photo", wait=1)
-    # Only the simulator seed image is present. PHPicker uses an accessible cell.
-    try:
-        cell = find(query="type == 'XCUIElementTypeCell' AND visible == 1", timeout=8)
-        r = rect(cell)
+    # The iOS 26 photo picker exposes thumbnails as images labelled "Photo, ...".
+    # Tap a non-seed photo, retrying once if the first tap is dropped.
+    photo = "type == 'XCUIElementTypeImage' AND name == 'PXGGridLayout-Info' AND visible == 1"
+    find(query=photo, timeout=30)
+    for attempt in range(2):
+        items = wd("POST", "/elements", {"using": "-ios predicate string", "value": photo})
+        el = items[1]["element-6066-11e4-a52e-4f735466cecf"] if len(items) > 1 else \
+            items[0]["element-6066-11e4-a52e-4f735466cecf"]
+        r = rect(el)
         tap_xy(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2)
-    except RuntimeError:
-        # The iOS 26 photo picker does not expose cells; tap the second grid
-        # thumbnail (a seeded photo) in the 1024x1366 point iPad layout.
-        tap_xy(326, 319)
-        time.sleep(1)
-    try:
-        find("Next", timeout=8)
-    except RuntimeError:
-        tap("Add", timeout=8)
+        time.sleep(1.5)
+        try:
+            find("Next", timeout=8)
+            break
+        except RuntimeError:
+            try:
+                tap("Add", timeout=3)
+                break
+            except RuntimeError:
+                if attempt:
+                    raise
     find("Crop area", timeout=30)
     shot("12-crop-photo")
     tap("Next")
@@ -342,10 +349,15 @@ def backup():
     tap("Save", timeout=15, wait=2)
     tap("Restore Backup", wait=2)
     try:
-        tap("Recents", timeout=5)
+        tap("On My iPad", timeout=5)
     except RuntimeError:
         pass
-    tap("GoodPixel-Backup-", timeout=20, wait=2)
+    try:
+        tap("GoodPixel-Backup-", timeout=10, wait=2)
+    except RuntimeError:
+        # Backups are saved inside the app's folder on the device.
+        tap("Good Pixel", timeout=10, wait=1.5)
+        tap("GoodPixel-Backup-", timeout=15, wait=2)
     find("Merge Backup", timeout=30)
     shot("24b-restore-review")
     tap("Cancel")
