@@ -17,7 +17,8 @@ public sealed class PalettePanel : ContentView
 {
     private const double PageSpacing = 8;
     private readonly PaintBoard _board;
-    private readonly CarouselView _pager;
+    private CarouselView _pager = null!;
+    private readonly VerticalStackLayout _stack = new() { Spacing = 8, Padding = new Thickness(12, 14, 12, 8) };
     private readonly HorizontalStackLayout _nav = new() { Spacing = 4, HorizontalOptions = LayoutOptions.Center };
     private readonly TapCounter _findTaps = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -36,37 +37,12 @@ public sealed class PalettePanel : ContentView
         _selected = selected;
         _layout = PaletteLayout.Portrait(board.Puzzle.Palette.Count);
         _current = _layout.PageForColor(selected);
-        _pager = new CarouselView
-        {
-            Loop = false,
-            IsBounceEnabled = true,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
-            ItemsUpdatingScrollMode = ItemsUpdatingScrollMode.KeepItemsInView,
-            ItemsLayout = new LinearItemsLayout(ItemsLayoutOrientation.Horizontal)
-            {
-                SnapPointsType = SnapPointsType.MandatorySingle,
-                SnapPointsAlignment = SnapPointsAlignment.Center,
-                ItemSpacing = 0,
-            },
-            ItemTemplate = new DataTemplate(() => new PageHost(this)),
-        };
-        _pager.PositionChanged += (_, e) => OnPageSettled(e.CurrentPosition);
-        _pager.Loaded += (_, _) => _pager.ScrollTo(_current, position: ScrollToPosition.Center, animate: false);
-#if ANDROID
-        _pager.HandlerChanged += (_, _) =>
-        {
-            if (_pager.Handler?.PlatformView is AndroidX.RecyclerView.Widget.RecyclerView rv)
-            {
-                rv.AddOnScrollListener(new SettleToNearestPage());
-            }
-        };
-#endif
-        var stack = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(12, 14, 12, 8), Children = { _pager, _nav } };
+        _stack.Children.Add(_nav);
         var card = new Border
         {
             StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(26) },
-            Content = stack,
+            Content = _stack,
             Shadow = new Shadow { Radius = 16, Opacity = 0.16f, Offset = new Point(0, -2), Brush = new SolidColorBrush(Color.FromArgb("#5A3FB0")) },
         }.Themed(VisualElement.BackgroundColorProperty, Theme.Surface);
         Content = card;
@@ -150,16 +126,63 @@ public sealed class PalettePanel : ContentView
 
     private void Rebuild()
     {
-        // Replacing ItemsSource makes the platform report transient positions (often 0); ignore them and
-        // restore the intended page once the new items are in place.
+        // iOS UICollectionView can retain cells and their old measured sizes when
+        // the pager's item count changes during rotation. Replace the native
+        // carousel, not just its integer ItemsSource, whenever geometry changes.
+        // The puzzle model, selected color and progress are not recreated.
         _rebuilding = true;
         var generation = ++_generation;
+        if (_pager is not null)
+        {
+            _stack.Children.Remove(_pager);
+        }
+
         _tiles.Clear();
         var colorsHeight = (_layout.Rows * TileHeight) + ((_layout.Rows - 1) * PageSpacing);
         var settingsHeight = _sideMode ? 3 * 64 : 136;
-        _pager.HeightRequest = Math.Max(colorsHeight, settingsHeight);
-        _pager.ItemsSource = Enumerable.Range(0, _layout.TotalPages).ToList();
-        _pager.Position = _current;
+        var pager = new CarouselView
+        {
+            Loop = false,
+            IsBounceEnabled = true,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
+            ItemsUpdatingScrollMode = ItemsUpdatingScrollMode.KeepItemsInView,
+            ItemsLayout = new LinearItemsLayout(ItemsLayoutOrientation.Horizontal)
+            {
+                SnapPointsType = SnapPointsType.MandatorySingle,
+                SnapPointsAlignment = SnapPointsAlignment.Center,
+                ItemSpacing = 0,
+            },
+            HeightRequest = Math.Max(colorsHeight, settingsHeight),
+            ItemTemplate = new DataTemplate(() => new PageHost(this, generation)),
+        };
+        _pager = pager;
+        pager.PositionChanged += (_, e) =>
+        {
+            if (generation == _generation)
+            {
+                OnPageSettled(e.CurrentPosition);
+            }
+        };
+        pager.Loaded += (_, _) =>
+        {
+            if (generation == _generation)
+            {
+                // Restore the intended page on the new native collection.
+                pager.ScrollTo(_current, position: ScrollToPosition.Center, animate: false);
+            }
+        };
+#if ANDROID
+        pager.HandlerChanged += (_, _) =>
+        {
+            if (pager.Handler?.PlatformView is AndroidX.RecyclerView.Widget.RecyclerView rv)
+            {
+                rv.AddOnScrollListener(new SettleToNearestPage());
+            }
+        };
+#endif
+        pager.ItemsSource = Enumerable.Range(0, _layout.TotalPages).ToList();
+        pager.Position = _current;
+        _stack.Children.Insert(0, pager);
         BuildNav();
         Dispatcher.Dispatch(() =>
         {
@@ -168,9 +191,9 @@ public sealed class PalettePanel : ContentView
                 return;
             }
 
-            if (_pager.IsLoaded)
+            if (pager.IsLoaded)
             {
-                _pager.ScrollTo(_current, position: ScrollToPosition.Center, animate: false);
+                pager.ScrollTo(_current, position: ScrollToPosition.Center, animate: false);
             }
 
             _rebuilding = false;
@@ -208,12 +231,19 @@ public sealed class PalettePanel : ContentView
     {
         private readonly PalettePanel _owner;
 
-        public PageHost(PalettePanel owner) => _owner = owner;
+        private readonly int _generation;
+
+        public PageHost(PalettePanel owner, int generation)
+        {
+            _owner = owner;
+            _generation = generation;
+        }
 
         protected override void OnBindingContextChanged()
         {
             base.OnBindingContextChanged();
-            Content = BindingContext is int page ? _owner.BuildPage(page) : null;
+            Content = _generation == _owner._generation && BindingContext is int page
+                ? _owner.BuildPage(page) : null;
         }
 
         protected override void OnSizeAllocated(double width, double height)
@@ -221,7 +251,7 @@ public sealed class PalettePanel : ContentView
             base.OnSizeAllocated(width, height);
 
             // Pages share one fixed height; grow it if a page needs more (e.g. large accessibility text).
-            if (width > 0 && Content is { } content)
+            if (_generation == _owner._generation && width > 0 && Content is { } content)
             {
                 var needed = content.Measure(width, double.PositiveInfinity).Height;
                 if (needed > _owner._pager.HeightRequest + 0.5)

@@ -96,6 +96,27 @@ public class PolicyTests
         Assert.Empty(l.ColorsOnPage(4));
     }
 
+    [Fact]
+    public void Palette_rotation_repages_all_19_colors_without_losing_selected_color()
+    {
+        // The reported puzzle has 19 colors. Landscape fits 2 columns by
+        // 3 rows on a phone; portrait must return to 5 by 2.
+        var portrait = PaletteLayout.Portrait(19);
+        var landscape = PaletteLayout.Fit(19, 210, 260, 84, portraitPhone: false);
+        Assert.Equal(10, portrait.PerPage);
+        Assert.Equal(6, landscape.PerPage);
+
+        foreach (var layout in new[] { portrait, landscape, portrait })
+        {
+            Assert.Equal(Enumerable.Range(0, 19),
+                Enumerable.Range(1, layout.ColorPageCount).SelectMany(layout.ColorsOnPage));
+            foreach (var selected in Enumerable.Range(0, 19))
+            {
+                Assert.Contains(selected, layout.ColorsOnPage(layout.PageForColor(selected)));
+            }
+        }
+    }
+
     private static LibraryItem Item(string title, int n, int k, int correct = 0, bool started = false, int day = 1, string cat = "Animals", string[]? tags = null, int? played = null) => new()
     {
         PuzzleId = Guid.Parse($"00000000-0000-0000-0000-{n:D12}"),
