@@ -1,4 +1,5 @@
 """Manual, simulator-only UI capture. Uses the shipping UI, not a mock."""
+import http.client
 import io
 import json
 import os
@@ -483,8 +484,18 @@ def setup():
             "appium:wdaLaunchTimeout": 300000, "appium:wdaConnectionTimeout": 180000,
             "appium:showXcodeLog": True, "appium:waitForIdleTimeout": 1}
     print("Starting headless Appium session (including cold WDA build)", flush=True)
-    SESSION = request("POST", "/session", {"capabilities": {"alwaysMatch": caps, "firstMatch": [{}]}},
-                      timeout=900)["sessionId"]
+    SESSION = None
+    for attempt in range(3):
+        try:
+            SESSION = request("POST", "/session",
+                              {"capabilities": {"alwaysMatch": caps, "firstMatch": [{}]}},
+                              timeout=900)["sessionId"]
+            break
+        except (OSError, urllib.error.URLError, http.client.HTTPException, RuntimeError) as exc:
+            print(f"::warning::Appium session attempt {attempt + 1} failed: {exc}", flush=True)
+            if attempt == 2:
+                raise
+            time.sleep(10)
     print("Appium session established", flush=True)
     find("Discover tab", timeout=60)
     return meta, art
