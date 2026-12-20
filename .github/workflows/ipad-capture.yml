@@ -14,7 +14,7 @@ permissions:
 jobs:
   capture:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -51,6 +51,7 @@ jobs:
           echo "APPIUM_BIN=$RUNNER_TEMP/goodpixel-tools/node_modules/.bin/appium" >> "$GITHUB_ENV"
           echo "CAPTURE_PYTHON=$RUNNER_TEMP/goodpixel-venv/bin/python" >> "$GITHUB_ENV"
       - name: Boot a fresh 13-inch iPad and capture
+        timeout-minutes: 60
         shell: bash
         run: |
           set -euo pipefail
