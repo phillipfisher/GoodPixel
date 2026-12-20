@@ -30,6 +30,10 @@ public class AppPage : ContentPage
     public AppPage()
     {
         NavigationPage.SetHasNavigationBar(this, false);
+#if WINDOWS
+        // Every page has its own Back control; don't also show WinUI's title-bar back button.
+        NavigationPage.SetHasBackButton(this, false);
+#endif
         this.Themed(BackgroundColorProperty, Theme.Background);
         _toastLabel = new Label { FontSize = 15, HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.WordWrap }.Themed(Label.TextColorProperty, Theme.OnAccent);
         _toast = new Border

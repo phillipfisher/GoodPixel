@@ -204,34 +204,42 @@ public sealed class PlayPage : AppPage
     private void Arrange(bool side)
     {
         _side = side;
-        _layout.Clear();
+
+        // Children are added once and only repositioned: removing and re-adding SKCanvasViews leaves them blank on
+        // WinUI (the canvas and the Back icon stopped painting after a layout switch).
+        if (_layout.Children.Count == 0)
+        {
+            _layout.Add(_back);
+            _layout.Add(_canvas);
+            _layout.Add(_palette);
+        }
+
         _layout.RowDefinitions.Clear();
         _layout.ColumnDefinitions.Clear();
         _palette.WidthRequest = -1;
+        _layout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        _layout.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+        Grid.SetRow(_back, 0);
+        Grid.SetRow(_canvas, 1);
         if (side)
         {
             _layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             _layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-            _layout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            _layout.RowDefinitions.Add(new RowDefinition(GridLength.Star));
-            _layout.Add(_back, 0, 0);
-            _layout.Add(_canvas, 0, 1);
             _palette.Margin = new Thickness(8, 12, 12, 12);
             _palette.VerticalOptions = LayoutOptions.Center;
-            _layout.Add(_palette, 1, 0);
+            Grid.SetRow(_palette, 0);
+            Grid.SetColumn(_palette, 1);
             Grid.SetRowSpan(_palette, 2);
         }
         else
         {
+            _layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             _layout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            _layout.RowDefinitions.Add(new RowDefinition(GridLength.Star));
-            _layout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            _layout.Add(_back, 0, 0);
-            _layout.Add(_canvas, 0, 1);
             _palette.Margin = new Thickness(0);
             _palette.VerticalOptions = LayoutOptions.End;
             _palette.MaximumWidthRequest = 720;
-            _layout.Add(_palette, 0, 2);
+            Grid.SetRow(_palette, 2);
+            Grid.SetColumn(_palette, 0);
             Grid.SetRowSpan(_palette, 1);
         }
     }
