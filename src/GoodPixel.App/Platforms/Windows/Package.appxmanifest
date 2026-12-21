@@ -6,7 +6,7 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
 
-  <Identity Name="PhillipFisher.GoodPixel" Publisher="CN=Phillip Fisher" Version="1.0.1.0" />
+  <Identity Name="PhillipFisher.GoodPixel" Publisher="CN=Phillip Fisher" Version="1.0.2.0" />
 
   <mp:PhoneIdentity PhoneProductId="E0A1D6C2-6F28-4B54-9E0B-2D8C3C0B8F11" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

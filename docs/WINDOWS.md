@@ -20,7 +20,7 @@ dotnet publish src\GoodPixel.App -f net11.0-windows10.0.19041.0 -c Release -r wi
   -p:WindowsPackageType=MSIX -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false `
   "-p:AppxPackageDir=$PWD\artifacts\msix-x64\"
 ```
-The version comes from `ApplicationDisplayVersion` (package version `1.0.1.0` for `1.0.1`). The same icon and branding as the other platforms are used.
+The version comes from `ApplicationDisplayVersion` (package version `1.0.2.0` for `1.0.2`). The same icon and branding as the other platforms are used.
 
 ## Tests
 `dotnet test tests\<Project>` for each project under `tests/` (same as CI). Desktop input, zoom/pan transforms and layout live in `GoodPixel.Core` (`DesktopPointerRouter`, `PlayLayout`) and are covered by `DesktopInputTests`.
