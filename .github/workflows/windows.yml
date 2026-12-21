@@ -1,0 +1,163 @@
+name: Windows
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'assets/**'
+      - 'global.json'
+      - 'Directory.*.props'
+      - 'Directory.*.targets'
+      - '*.slnx'
+      - '.github/workflows/windows.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  WINDOWS_TFM: net11.0-windows10.0.19041.0
+
+jobs:
+  tests:
+    name: Library tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - name: Test pure .NET libraries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($p in Get-ChildItem tests/*/*.Tests.csproj) {
+            Write-Host "::group::$($p.Name)"
+            dotnet test $p.FullName -c Release
+            if ($LASTEXITCODE -ne 0) { throw "Tests failed: $($p.Name)" }
+            Write-Host '::endgroup::'
+          }
+
+  build:
+    name: Build ${{ matrix.arch }}
+    needs: tests
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    env:
+      RID: win-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+
+      - name: Diagnostics
+        shell: pwsh
+        run: |
+          dotnet --info
+          $version = ([xml](Get-Content src/GoodPixel.App/GoodPixel.App.csproj)).Project.PropertyGroup.ApplicationDisplayVersion | Where-Object { $_ } | Select-Object -First 1
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'ApplicationDisplayVersion must be three numeric components.' }
+          "APP_VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "ARTIFACT_STEM=goodpixel-windows-$version-${{ github.run_number }}.${{ github.run_attempt }}-${{ matrix.arch }}" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Install MAUI Windows workload
+        shell: pwsh
+        run: |
+          dotnet workload install maui-windows
+          dotnet workload list
+
+      - name: Publish unpackaged self-contained build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish src/GoodPixel.App -f $env:WINDOWS_TFM -c Release -r $env:RID `
+            -o artifacts/unpackaged "-p:ApplicationVersion=${{ github.run_number }}" `
+            "-bl:artifacts/logs/unpackaged-${{ matrix.arch }}.binlog" -v minimal
+          if ($LASTEXITCODE -ne 0) { throw 'Unpackaged publish failed.' }
+          if (-not (Test-Path artifacts/unpackaged/GoodPixel.App.exe)) { throw 'GoodPixel.App.exe missing from publish output.' }
+          New-Item -ItemType Directory -Force artifacts/dist | Out-Null
+          Compress-Archive -Path artifacts/unpackaged/* -DestinationPath "artifacts/dist/$env:ARTIFACT_STEM.zip" -CompressionLevel Optimal
+
+      - name: Build MSIX package (unsigned)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish src/GoodPixel.App -f $env:WINDOWS_TFM -c Release -r $env:RID `
+            -p:WindowsPackageType=MSIX -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false `
+            "-p:ApplicationVersion=${{ github.run_number }}" "-p:AppxPackageDir=$PWD/artifacts/msix/" `
+            "-bl:artifacts/logs/msix-${{ matrix.arch }}.binlog" -v minimal
+          if ($LASTEXITCODE -ne 0) { throw 'MSIX build failed.' }
+          $msix = Get-ChildItem artifacts/msix -Recurse -Filter *.msix | Select-Object -First 1
+          if (-not $msix) { throw 'No .msix produced.' }
+          Copy-Item $msix.FullName "artifacts/dist/$env:ARTIFACT_STEM-unsigned.msix"
+
+      - name: Create test-signed MSIX (self-signed, for sideload testing only)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $unsigned = "artifacts/dist/$env:ARTIFACT_STEM-unsigned.msix"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $unsigned))
+          try {
+            $reader = New-Object IO.StreamReader($zip.GetEntry('AppxManifest.xml').Open())
+            $publisher = ([xml]$reader.ReadToEnd()).Package.Identity.Publisher
+          } finally { $zip.Dispose() }
+          Write-Host "Package publisher: $publisher"
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
+            -FriendlyName 'Good Pixel test signing' -CertStoreLocation Cert:\CurrentUser\My `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          $pfx = Join-Path $env:RUNNER_TEMP 'goodpixel-test.pfx'
+          $password = ConvertTo-SecureString -String ([guid]::NewGuid().ToString()) -AsPlainText -Force
+          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $password | Out-Null
+          Export-Certificate -Cert $cert -FilePath "artifacts/dist/GoodPixel-test-signing.cer" | Out-Null
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw 'signtool.exe not found.' }
+          $signed = "artifacts/dist/$env:ARTIFACT_STEM-testsigned.msix"
+          Copy-Item $unsigned $signed
+          $plain = [Net.NetworkCredential]::new('', $password).Password
+          & $signtool.FullName sign /fd SHA256 /f $pfx /p $plain $signed
+          if ($LASTEXITCODE -ne 0) { throw 'signtool failed.' }
+          Remove-Item $pfx -Force
+
+      - name: Summary
+        if: always()
+        shell: pwsh
+        run: |
+          "### Good Pixel $env:APP_VERSION - Windows ${{ matrix.arch }}" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          if (Test-Path artifacts/dist) {
+            Get-ChildItem artifacts/dist | ForEach-Object { "- $($_.Name) ($([math]::Round($_.Length/1MB,1)) MB)" } | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          }
+          "Unsigned/test-signed MSIX packages are for sideload testing; the Microsoft Store signs submitted packages. Nothing is published automatically." | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: goodpixel-windows-${{ matrix.arch }}
+          path: artifacts/dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: build-logs-windows-${{ matrix.arch }}
+          path: artifacts/logs/*.binlog
+          if-no-files-found: ignore
+          retention-days: 7

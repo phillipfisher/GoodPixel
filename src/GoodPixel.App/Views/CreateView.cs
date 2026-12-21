@@ -135,6 +135,7 @@ public sealed class CreateView : TabView
                 [DevicePlatform.Android] = [FileHelpers.PuzzleMime, "application/zip", "application/octet-stream"],
                 [DevicePlatform.iOS] = ["com.phillipfisher.goodpixel.puzzle", "public.zip-archive"],
                 [DevicePlatform.MacCatalyst] = ["com.phillipfisher.goodpixel.puzzle", "public.zip-archive"],
+                [DevicePlatform.WinUI] = [GoodPixel.Formats.Packages.PuzzlePackage.FileExtension],
             });
             var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = AppResources.ImportFile, FileTypes = types });
             if (file is null)

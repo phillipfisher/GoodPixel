@@ -11,7 +11,8 @@ using GoodPixel.Formats.Progress;
 namespace GoodPixel.App.Pages;
 
 /// <summary>
-/// Gameplay: Back, borderless canvas and palette only — no title, overall progress or extra buttons. Progress is
+/// Gameplay: Back, borderless canvas and palette only — no title, overall progress or extra buttons (Windows adds
+/// zoom in/out buttons at the canvas's top right, an owner decision). Progress is
 /// autosaved periodically, on back and when the app leaves the foreground.
 /// </summary>
 public sealed class PlayPage : AppPage
@@ -26,6 +27,7 @@ public sealed class PlayPage : AppPage
     private readonly HashSet<int> _touchedColors = [];
     private readonly Grid _layout = new();
     private readonly View _back;
+    private readonly View? _zoomBar;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private IDispatcherTimer? _saveTimer;
     private bool _hasProgress;
@@ -64,8 +66,31 @@ public sealed class PlayPage : AppPage
         _palette.ColorFindRequested += FindColor;
         _back = Ui.CircleButton(Icons.Back, AppResources.Back, LeaveAsync, 52);
         _back.Margin = new Thickness(Theme.PagePadding, 6, 0, 6);
+        if (DeviceInfo.Platform == DevicePlatform.WinUI)
+        {
+            // Owner decision 2026-12-21: desktop gets on-canvas zoom buttons (touch platforms keep pinch only).
+            _zoomBar = new VerticalStackLayout
+            {
+                Spacing = 10,
+                HorizontalOptions = LayoutOptions.End,
+                VerticalOptions = LayoutOptions.Start,
+                Margin = new Thickness(0, 12, 12, 0),
+                Children =
+                {
+                    Ui.CircleButton(Icons.Plus, AppResources.ZoomIn, () => Zoom(1.25), 44),
+                    Ui.CircleButton(Icons.Minus, AppResources.ZoomOut, () => Zoom(0.8), 44),
+                },
+            };
+        }
+
         Body = _layout;
         Arrange(side: false);
+    }
+
+    private Task Zoom(double factor)
+    {
+        _canvas.ZoomBy(factor);
+        return Task.CompletedTask;
     }
 
     protected override void OnAppearing()
@@ -79,7 +104,74 @@ public sealed class PlayPage : AppPage
         _saveTimer.Interval = TimeSpan.FromSeconds(1);
         _saveTimer.Tick += OnSaveTick;
         _saveTimer.Start();
+#if WINDOWS
+        AttachKeys();
+#endif
     }
+
+#if WINDOWS
+    private Microsoft.UI.Xaml.UIElement? _keyHost;
+
+    private void AttachKeys()
+    {
+        DetachKeys();
+        _keyHost = (Window?.Handler?.PlatformView as Microsoft.UI.Xaml.Window)?.Content;
+        if (_keyHost is not null)
+        {
+            _keyHost.KeyDown += OnKeyDown;
+        }
+    }
+
+    private void DetachKeys()
+    {
+        if (_keyHost is not null)
+        {
+            _keyHost.KeyDown -= OnKeyDown;
+            _keyHost = null;
+        }
+    }
+
+    /// <summary>Desktop keyboard play: arrows pan, +/- zoom, 1-9 pick a colour, Esc leaves.</summary>
+    private void OnKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (IsDialogOpen)
+        {
+            return;
+        }
+
+        const double step = 48;
+        var handled = true;
+        var key = (int)e.Key;
+        switch (e.Key)
+        {
+            case Windows.System.VirtualKey.Left: _canvas.PanViewBy(step, 0); break;
+            case Windows.System.VirtualKey.Right: _canvas.PanViewBy(-step, 0); break;
+            case Windows.System.VirtualKey.Up: _canvas.PanViewBy(0, step); break;
+            case Windows.System.VirtualKey.Down: _canvas.PanViewBy(0, -step); break;
+            case Windows.System.VirtualKey.Add:
+            case (Windows.System.VirtualKey)187: _canvas.ZoomBy(1.25); break;
+            case Windows.System.VirtualKey.Subtract:
+            case (Windows.System.VirtualKey)189: _canvas.ZoomBy(0.8); break;
+            case Windows.System.VirtualKey.Escape: _ = LeaveAsync(); break;
+            default:
+                var digit = key is >= 49 and <= 57 ? key - 49 : key is >= 97 and <= 105 ? key - 97 : -1;
+                if (digit >= 0 && digit < _board.Puzzle.Palette.Count)
+                {
+                    _palette.Select(digit);
+                    _canvas.SelectedIndex = digit;
+                    _viewDirty = true;
+                }
+                else
+                {
+                    handled = false;
+                }
+
+                break;
+        }
+
+        e.Handled = handled;
+    }
+#endif
 
     protected override void OnDisappearing()
     {
@@ -95,6 +187,9 @@ public sealed class PlayPage : AppPage
         }
 
         _canvas.CancelGestures();
+#if WINDOWS
+        DetachKeys();
+#endif
         _ = SaveAsync();
     }
 
@@ -118,51 +213,68 @@ public sealed class PlayPage : AppPage
         }
 
         // Landscape phones and wide tablets put the palette beside the canvas.
-        var side = width > height * 1.15;
-        if (side != _side)
+        var layout = Core.Geometry.PlayLayout.Compute(width, height, DeviceInfo.Platform == DevicePlatform.WinUI);
+        if (layout.Side != _side)
         {
-            Arrange(side);
+            Arrange(layout.Side);
         }
 
-        var panelWidth = side ? Math.Clamp(width * 0.26, 200, 320) : Math.Min(width, 720);
-        _palette.Configure(side, panelWidth, side ? height : height * 0.4);
-        if (side)
+        _palette.Configure(layout.Side, layout.PanelWidth, layout.PanelHeight);
+        if (layout.Side)
         {
-            _palette.WidthRequest = panelWidth;
+            _palette.WidthRequest = layout.PanelWidth;
         }
     }
 
     private void Arrange(bool side)
     {
         _side = side;
-        _layout.Clear();
+
+        // Children are added once and only repositioned: removing and re-adding SKCanvasViews leaves them blank on
+        // WinUI (the canvas and the Back icon stopped painting after a layout switch).
+        if (_layout.Children.Count == 0)
+        {
+            _layout.Add(_back);
+            _layout.Add(_canvas);
+            _layout.Add(_palette);
+            if (_zoomBar is not null)
+            {
+                _layout.Add(_zoomBar);
+            }
+        }
+
         _layout.RowDefinitions.Clear();
         _layout.ColumnDefinitions.Clear();
         _palette.WidthRequest = -1;
+        _layout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        _layout.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+        Grid.SetRow(_back, 0);
+        Grid.SetRow(_canvas, 1);
+        if (_zoomBar is not null)
+        {
+            Grid.SetRow(_zoomBar, 1);
+            Grid.SetColumn(_zoomBar, 0);
+        }
+
         if (side)
         {
             _layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             _layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-            _layout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            _layout.RowDefinitions.Add(new RowDefinition(GridLength.Star));
-            _layout.Add(_back, 0, 0);
-            _layout.Add(_canvas, 0, 1);
-            _palette.Margin = new Thickness(8, 12, 12, 12);
-            _palette.VerticalOptions = LayoutOptions.Center;
-            _layout.Add(_palette, 1, 0);
+            _palette.Margin = new Thickness(8, PalettePanel.SideMargin, 12, PalettePanel.SideMargin);
+            _palette.VerticalOptions = LayoutOptions.Fill;
+            Grid.SetRow(_palette, 0);
+            Grid.SetColumn(_palette, 1);
             Grid.SetRowSpan(_palette, 2);
         }
         else
         {
+            _layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             _layout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            _layout.RowDefinitions.Add(new RowDefinition(GridLength.Star));
-            _layout.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            _layout.Add(_back, 0, 0);
-            _layout.Add(_canvas, 0, 1);
             _palette.Margin = new Thickness(0);
             _palette.VerticalOptions = LayoutOptions.End;
             _palette.MaximumWidthRequest = 720;
-            _layout.Add(_palette, 0, 2);
+            Grid.SetRow(_palette, 2);
+            Grid.SetColumn(_palette, 0);
             Grid.SetRowSpan(_palette, 1);
         }
     }

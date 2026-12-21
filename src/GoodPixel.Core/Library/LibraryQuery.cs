@@ -29,6 +29,9 @@ public enum LibrarySort
 /// <summary>Display/search projection of one puzzle plus derived progress. Never authoritative.</summary>
 public sealed record LibraryItem
 {
+    /// <summary>Platform list controls (e.g. WinUI) use this as the item's accessible name.</summary>
+    public override string ToString() => Title;
+
     public required Guid PuzzleId { get; init; }
 
     public required string PackageHash { get; init; }

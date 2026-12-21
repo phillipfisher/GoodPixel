@@ -23,6 +23,7 @@ public sealed class PuzzleCanvas : SKCanvasView
     private static readonly TimeSpan FocusRingDuration = TimeSpan.FromSeconds(1.8);
     private readonly PaintBoard _board;
     private readonly Core.Input.GestureRecognizer _gestures = new();
+    private readonly DesktopPointerRouter _mouse = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly SKBitmap _base;
     private readonly SKBitmap _highlight;
@@ -172,6 +173,22 @@ public sealed class PuzzleCanvas : SKCanvasView
 
     private bool _cancelled;
 
+    /// <summary>Keyboard zoom about the view centre.</summary>
+    public void ZoomBy(double factor)
+    {
+        Viewport.ZoomAbout(new Vec2(Width / 2, Height / 2), factor);
+        InvalidateSurface();
+        ViewChanged?.Invoke();
+    }
+
+    /// <summary>Keyboard pan; positive values move the content right/down.</summary>
+    public void PanViewBy(double dx, double dy)
+    {
+        Viewport.PanBy(new Vec2(dx, dy));
+        InvalidateSurface();
+        ViewChanged?.Invoke();
+    }
+
     public void CancelGestures()
     {
         _cancelled = true;
@@ -223,6 +240,25 @@ public sealed class PuzzleCanvas : SKCanvasView
             EnsureHoldTimer();
         }
     }
+
+    private IReadOnlyList<GestureEvent> RouteMouse(SKTouchEventArgs e, Vec2 point) => e.ActionType switch
+    {
+        SKTouchAction.Pressed => _mouse.Down(ToButton(e.MouseButton), point),
+        SKTouchAction.Moved when _mouse.State != DesktopPointerState.Idle && !e.InContact => _mouse.Cancel(),
+        SKTouchAction.Moved => _mouse.Move(point),
+        SKTouchAction.Released => _mouse.Up(ToButton(e.MouseButton), point),
+        SKTouchAction.Cancelled => _mouse.Cancel(),
+        SKTouchAction.WheelChanged => _mouse.Wheel(point, e.WheelDelta),
+        _ => [],
+    };
+
+    private static PointerButton ToButton(SKMouseButton button) => button switch
+    {
+        SKMouseButton.Left => PointerButton.Left,
+        SKMouseButton.Middle => PointerButton.Middle,
+        SKMouseButton.Right => PointerButton.Right,
+        _ => PointerButton.None,
+    };
 
     private void EnsureHoldTimer()
     {
