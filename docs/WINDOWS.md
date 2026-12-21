@@ -36,6 +36,7 @@ The version comes from `ApplicationDisplayVersion` (package version `1.0.1.0` fo
 | Zoom at cursor | Mouse wheel (trackpad pinch arrives as Ctrl+wheel) |
 | Pan | Right or middle button drag |
 | Find next uncolored pixel | Triple-click a palette color |
+| Change palette page | Drag the palette left/right with the left button (or click the gear / page dots) |
 | Touch / pen | Same gestures as mobile (tap, drag, pinch, two-finger pan) |
 | Pan / zoom / select color / leave | Arrow keys / `+` `-` / `1`–`9` / Esc |
 | Full screen | F11 or Alt+Enter (Esc exits) |

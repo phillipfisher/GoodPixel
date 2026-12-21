@@ -148,4 +148,52 @@ public class DesktopInputTests
         Assert.Equal(panel, l.PanelWidth, 6);
         Assert.Equal(side ? h : h * 0.4, l.PanelHeight, 6);
     }
+
+    [Fact]
+    public void Palette_mouse_drag_follows_pointer_and_flips_one_page()
+    {
+        var d = new PageDrag();
+        d.Press(200, 50, offset: 300);
+        Assert.Null(d.Move(195, 50, maxOffset: 900));
+        Assert.Equal(360, d.Move(140, 52, maxOffset: 900));
+        Assert.True(d.IsDragging);
+        Assert.Equal(2, d.Release(140, pageWidth: 300, pageCount: 4));
+        Assert.False(d.IsDragging);
+
+        d.Press(100, 50, offset: 300);
+        d.Move(150, 50, 900);
+        Assert.Equal(0, d.Release(170, 300, 4));
+    }
+
+    [Fact]
+    public void Palette_mouse_drag_springs_back_and_stays_in_bounds()
+    {
+        var d = new PageDrag();
+        d.Press(100, 50, offset: 0);
+        Assert.Equal(0, d.Move(150, 50, 900));
+        Assert.Equal(0, d.Release(500, 300, 4));
+
+        d.Press(100, 50, offset: 300);
+        d.Move(80, 50, 900);
+        Assert.Equal(1, d.Release(80, 300, 4));
+
+        d.Press(300, 50, offset: 900);
+        Assert.Equal(900, d.Move(100, 50, 900));
+        Assert.Equal(3, d.Release(100, 300, 4));
+    }
+
+    [Fact]
+    public void Palette_click_or_vertical_move_is_not_a_swipe()
+    {
+        var d = new PageDrag();
+        d.Press(100, 50, offset: 300);
+        Assert.Null(d.Release(103, 300, 4));
+
+        d.Press(100, 50, offset: 300);
+        Assert.Null(d.Move(102, 70, 900));
+        Assert.Null(d.Move(160, 70, 900));
+        Assert.False(d.IsDragging);
+        Assert.Null(d.Release(160, 300, 4));
+        Assert.False(d.Cancel());
+    }
 }

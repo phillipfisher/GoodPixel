@@ -11,7 +11,8 @@ namespace GoodPixel.App.Controls;
 /// <summary>
 /// Paged palette. Page 0 is Quick Settings (Sound / Haptics / Smart Fill); pages 1..N hold color tiles with a
 /// per-color inset progress bar. The small gear sits immediately left of the page dots. Pages scroll with the
-/// finger and snap one page at a time (native paging: UICollectionView on iOS, RecyclerView snap on Android).
+/// finger and snap one page at a time (native paging: UICollectionView on iOS, RecyclerView snap on Android; on
+/// Windows a left-button mouse drag also pages, see PalettePagerMouse).
 /// </summary>
 public sealed class PalettePanel : ContentView
 {
@@ -37,6 +38,8 @@ public sealed class PalettePanel : ContentView
     private double _tileWidth = 60;
     private bool _rebuilding;
     private int _generation;
+    private bool _mouseSwiping;
+    private TimeSpan _swipeQuietUntil;
 
     public PalettePanel(PaintBoard board, int selected)
     {
@@ -66,6 +69,18 @@ public sealed class PalettePanel : ContentView
     public int Selected => _selected;
 
     private double TileHeight => Math.Clamp(_tileWidth * 0.74, 48, 84);
+
+    /// <summary>True while a mouse drag is paging the carousel, and briefly after, so its release isn't also a tap.</summary>
+    private bool SwipeSuppressesTap => _mouseSwiping || _clock.Elapsed < _swipeQuietUntil;
+
+    private void OnMouseSwipe(bool active)
+    {
+        _mouseSwiping = active;
+        if (!active)
+        {
+            _swipeQuietUntil = _clock.Elapsed + TimeSpan.FromMilliseconds(300);
+        }
+    }
 
     /// <summary>Lays out for a bottom bar (portrait phone) or a side panel with the given size.</summary>
     public void Configure(bool side, double width, double height)
@@ -196,6 +211,9 @@ public sealed class PalettePanel : ContentView
                 rv.AddOnScrollListener(new SettleToNearestPage());
             }
         };
+#endif
+#if WINDOWS
+        PalettePagerMouse.Attach(pager, () => _layout.TotalPages, OnMouseSwipe);
 #endif
         pager.ItemsSource = Enumerable.Range(0, _layout.TotalPages).ToList();
         pager.Position = _current;
@@ -341,6 +359,11 @@ public sealed class PalettePanel : ContentView
         };
         Ui.MakeButton(tile, string.Empty, () =>
         {
+            if (SwipeSuppressesTap)
+            {
+                return Task.CompletedTask;
+            }
+
             Select(index);
             ColorSelected?.Invoke(index);
             return Task.CompletedTask;
@@ -350,7 +373,7 @@ public sealed class PalettePanel : ContentView
         var finder = new TapGestureRecognizer();
         finder.Tapped += (_, _) =>
         {
-            if (_findTaps.Register(index, _clock.Elapsed))
+            if (!SwipeSuppressesTap && _findTaps.Register(index, _clock.Elapsed))
             {
                 Select(index);
                 ColorFindRequested?.Invoke(index);
@@ -446,7 +469,13 @@ public sealed class PalettePanel : ContentView
                 Content = content,
             }.Themed(VisualElement.BackgroundColorProperty, Theme.SurfaceAlt);
             var tap = new TapGestureRecognizer();
-            tap.Tapped += (_, _) => sw.IsToggled = !sw.IsToggled;
+            tap.Tapped += (_, _) =>
+            {
+                if (!SwipeSuppressesTap)
+                {
+                    sw.IsToggled = !sw.IsToggled;
+                }
+            };
             card.GestureRecognizers.Add(tap);
             if (_sideMode)
             {
