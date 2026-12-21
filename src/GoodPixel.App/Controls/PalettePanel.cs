@@ -16,6 +16,13 @@ namespace GoodPixel.App.Controls;
 public sealed class PalettePanel : ContentView
 {
     private const double PageSpacing = 8;
+
+    /// <summary>Outer top/bottom margin of the side panel (the play page applies it).</summary>
+    public const double SideMargin = 12;
+
+    // Three stacked setting cards (padding + switch, which is tallest on WinUI) with 10 spacing.
+    private const double SideSettingsHeight = (3 * 68) + (2 * 10);
+    private double _sidePager;
     private readonly PaintBoard _board;
     private CarouselView _pager = null!;
     private readonly VerticalStackLayout _stack = new() { Spacing = 8, Padding = new Thickness(12, 14, 12, 8) };
@@ -65,16 +72,26 @@ public sealed class PalettePanel : ContentView
     {
         var count = _board.Puzzle.Palette.Count;
         var tile = side ? 84.0 : 0;
-        var layout = side ? PaletteLayout.Fit(count, width - 24, Math.Max(200, height - 90), tile, portraitPhone: false) : PaletteLayout.Portrait(count);
+
+        // A side panel fills the available height: page area = height - outer margins - padding - spacing - page dots.
+        var sidePager = side ? Math.Max(SideSettingsHeight, height - SideMargin * 2 - 22 - 8 - Theme.MinTouch) : 0;
+        var layout = side ? PaletteLayout.Fit(count, width - 24, sidePager, tile, portraitPhone: false) : PaletteLayout.Portrait(count);
         var tileWidth = Math.Max(44, ((width - 24) / layout.Columns) - 8);
         if (layout.Columns == _layout.Columns && layout.Rows == _layout.Rows && side == _sideMode && Math.Abs(tileWidth - _tileWidth) < 1)
         {
+            if (side && Math.Abs(sidePager - _sidePager) >= 1)
+            {
+                _sidePager = sidePager;
+                _pager.HeightRequest = sidePager;
+            }
+
             return;
         }
 
         var wasSettings = _current == 0;
         _layout = layout;
         _sideMode = side;
+        _sidePager = sidePager;
         _tileWidth = tileWidth;
         _current = wasSettings ? 0 : _layout.PageForColor(_selected);
         Rebuild();
@@ -139,8 +156,7 @@ public sealed class PalettePanel : ContentView
 
         _tiles.Clear();
         var colorsHeight = (_layout.Rows * TileHeight) + ((_layout.Rows - 1) * PageSpacing);
-        // Side mode stacks three setting cards (padding + switch, which is tallest on WinUI) with 10 spacing.
-        var settingsHeight = _sideMode ? (3 * 68) + (2 * 10) : 136;
+        var settingsHeight = _sideMode ? SideSettingsHeight : 136;
         var pager = new CarouselView
         {
             Loop = false,
@@ -153,7 +169,7 @@ public sealed class PalettePanel : ContentView
                 SnapPointsAlignment = SnapPointsAlignment.Center,
                 ItemSpacing = 0,
             },
-            HeightRequest = Math.Max(colorsHeight, settingsHeight),
+            HeightRequest = _sideMode ? Math.Max(_sidePager, settingsHeight) : Math.Max(colorsHeight, settingsHeight),
             ItemTemplate = new DataTemplate(() => new PageHost(this, generation)),
         };
         _pager = pager;

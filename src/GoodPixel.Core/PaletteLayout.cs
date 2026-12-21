@@ -26,9 +26,6 @@ public sealed class PaletteLayout
 
         var columns = Math.Clamp((int)(width / minTile), 2, 8);
         var rows = Math.Clamp((int)(height / minTile), 2, 10);
-
-        // A palette that fits on one page only takes the rows it uses, so the side panel isn't padded with empty space.
-        rows = Math.Min(rows, Math.Max(1, (colorCount + columns - 1) / columns));
         return new PaletteLayout(colorCount, columns, rows);
     }
 

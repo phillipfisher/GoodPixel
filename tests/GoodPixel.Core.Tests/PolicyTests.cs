@@ -117,16 +117,6 @@ public class PolicyTests
         }
     }
 
-    [Fact]
-    public void Side_palette_uses_only_the_rows_it_needs()
-    {
-        var small = PaletteLayout.Fit(6, 258, 620, 84, portraitPhone: false);
-        Assert.Equal((3, 2, 1), (small.Columns, small.Rows, small.ColorPageCount));
-
-        var large = PaletteLayout.Fit(40, 258, 620, 84, portraitPhone: false);
-        Assert.Equal((3, 7), (large.Columns, large.Rows));
-    }
-
     private static LibraryItem Item(string title, int n, int k, int correct = 0, bool started = false, int day = 1, string cat = "Animals", string[]? tags = null, int? played = null) => new()
     {
         PuzzleId = Guid.Parse($"00000000-0000-0000-0000-{n:D12}"),

@@ -225,8 +225,8 @@ public sealed class PlayPage : AppPage
         {
             _layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             _layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-            _palette.Margin = new Thickness(8, 12, 12, 12);
-            _palette.VerticalOptions = LayoutOptions.Center;
+            _palette.Margin = new Thickness(8, PalettePanel.SideMargin, 12, PalettePanel.SideMargin);
+            _palette.VerticalOptions = LayoutOptions.Fill;
             Grid.SetRow(_palette, 0);
             Grid.SetColumn(_palette, 1);
             Grid.SetRowSpan(_palette, 2);
