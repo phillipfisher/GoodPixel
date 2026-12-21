@@ -34,6 +34,7 @@ The version comes from `ApplicationDisplayVersion` (package version `1.0.1.0` fo
 | Color a pixel | Left click |
 | Color many pixels | Left click and drag |
 | Zoom at cursor | Mouse wheel (trackpad pinch arrives as Ctrl+wheel) |
+| Zoom about the centre | `+` / `−` buttons at the top right of the canvas |
 | Pan | Right or middle button drag |
 | Find next uncolored pixel | Triple-click a palette color |
 | Change palette page | Drag the palette left/right with the left button (or click the gear / page dots) |

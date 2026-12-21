@@ -44,6 +44,8 @@ public static class Icons
     public const string Code = "M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16";
     public const string Phone = "M8.5 3h7A1.5 1.5 0 0 1 17 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5v-15A1.5 1.5 0 0 1 8.5 3z M11 18h2";
     public const string Close = "M6 6l12 12 M18 6L6 18";
+    public const string Plus = "M12 5v14 M5 12h14";
+    public const string Minus = "M5 12h14";
     public const string Tap = "M9 11V5.5a1.5 1.5 0 0 1 3 0V11 M12 10V8.5a1.5 1.5 0 0 1 3 0V11 M15 10.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3.7 15a1.5 1.5 0 0 1 2.5-1.7L9 16";
     public const string Drag = "M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3";
     public const string Pinch = "M14 4h6v6 M20 4l-7 7 M10 20H4v-6 M4 20l7-7";

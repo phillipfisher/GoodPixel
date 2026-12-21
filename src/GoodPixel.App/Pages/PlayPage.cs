@@ -11,7 +11,8 @@ using GoodPixel.Formats.Progress;
 namespace GoodPixel.App.Pages;
 
 /// <summary>
-/// Gameplay: Back, borderless canvas and palette only — no title, overall progress or extra buttons. Progress is
+/// Gameplay: Back, borderless canvas and palette only — no title, overall progress or extra buttons (Windows adds
+/// zoom in/out buttons at the canvas's top right, an owner decision). Progress is
 /// autosaved periodically, on back and when the app leaves the foreground.
 /// </summary>
 public sealed class PlayPage : AppPage
@@ -26,6 +27,7 @@ public sealed class PlayPage : AppPage
     private readonly HashSet<int> _touchedColors = [];
     private readonly Grid _layout = new();
     private readonly View _back;
+    private readonly View? _zoomBar;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private IDispatcherTimer? _saveTimer;
     private bool _hasProgress;
@@ -64,8 +66,31 @@ public sealed class PlayPage : AppPage
         _palette.ColorFindRequested += FindColor;
         _back = Ui.CircleButton(Icons.Back, AppResources.Back, LeaveAsync, 52);
         _back.Margin = new Thickness(Theme.PagePadding, 6, 0, 6);
+        if (DeviceInfo.Platform == DevicePlatform.WinUI)
+        {
+            // Owner decision 2026-12-21: desktop gets on-canvas zoom buttons (touch platforms keep pinch only).
+            _zoomBar = new VerticalStackLayout
+            {
+                Spacing = 10,
+                HorizontalOptions = LayoutOptions.End,
+                VerticalOptions = LayoutOptions.Start,
+                Margin = new Thickness(0, 12, 12, 0),
+                Children =
+                {
+                    Ui.CircleButton(Icons.Plus, AppResources.ZoomIn, () => Zoom(1.25), 44),
+                    Ui.CircleButton(Icons.Minus, AppResources.ZoomOut, () => Zoom(0.8), 44),
+                },
+            };
+        }
+
         Body = _layout;
         Arrange(side: false);
+    }
+
+    private Task Zoom(double factor)
+    {
+        _canvas.ZoomBy(factor);
+        return Task.CompletedTask;
     }
 
     protected override void OnAppearing()
@@ -212,6 +237,10 @@ public sealed class PlayPage : AppPage
             _layout.Add(_back);
             _layout.Add(_canvas);
             _layout.Add(_palette);
+            if (_zoomBar is not null)
+            {
+                _layout.Add(_zoomBar);
+            }
         }
 
         _layout.RowDefinitions.Clear();
@@ -221,6 +250,12 @@ public sealed class PlayPage : AppPage
         _layout.RowDefinitions.Add(new RowDefinition(GridLength.Star));
         Grid.SetRow(_back, 0);
         Grid.SetRow(_canvas, 1);
+        if (_zoomBar is not null)
+        {
+            Grid.SetRow(_zoomBar, 1);
+            Grid.SetColumn(_zoomBar, 0);
+        }
+
         if (side)
         {
             _layout.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));

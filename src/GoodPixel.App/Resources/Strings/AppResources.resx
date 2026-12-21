@@ -1012,4 +1012,10 @@ Already up to date: {2}</value>
   <data name="A11yFoundPixel" xml:space="preserve">
     <value>Showing an unfilled pixel for color {0}</value>
   </data>
+  <data name="ZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+  </data>
+  <data name="ZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+  </data>
 </root>
