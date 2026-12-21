@@ -139,7 +139,8 @@ public sealed class PalettePanel : ContentView
 
         _tiles.Clear();
         var colorsHeight = (_layout.Rows * TileHeight) + ((_layout.Rows - 1) * PageSpacing);
-        var settingsHeight = _sideMode ? 3 * 64 : 136;
+        // Side mode stacks three setting cards (padding + switch, which is tallest on WinUI) with 10 spacing.
+        var settingsHeight = _sideMode ? (3 * 68) + (2 * 10) : 136;
         var pager = new CarouselView
         {
             Loop = false,
