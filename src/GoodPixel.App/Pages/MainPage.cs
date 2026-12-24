@@ -15,7 +15,7 @@ public sealed class MainPage : AppPage
     private readonly Border[] _tabs = new Border[4];
     private readonly Grid _host = new();
     private readonly Grid _layout = new();
-    private readonly View _header;
+    private readonly StackLayout _header;
     private readonly Border _tabBar;
     private int _selected = -1;
     private bool _compact;
@@ -30,7 +30,7 @@ public sealed class MainPage : AppPage
             _host.Add(v);
         }
 
-        _header = Ui.Header(AppResources.Tagline);
+        _header = new StackLayout { Children = { Ui.Header(AppResources.Tagline), new Good.Frame.Controls.PlayerBadge { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center } } };
         var bar = new Grid { ColumnSpacing = 4, Padding = new Thickness(6) };
         (string Icon, string Text)[] defs =
         [
@@ -96,7 +96,8 @@ public sealed class MainPage : AppPage
         if (!_started)
         {
             _started = true;
-            AppServices.Current.Incoming.Arrived += (_, _) => Dispatcher.Dispatch(() => _ = IncomingHandler.DrainAsync(this));
+            IncomingFiles.Shared.Arrived += OnIncoming;
+            Unloaded += (_, _) => IncomingFiles.Shared.Arrived -= OnIncoming;
             _ = StartupAsync();
         }
         else
@@ -104,6 +105,8 @@ public sealed class MainPage : AppPage
             _views[_selected].Shown();
         }
     }
+
+    private void OnIncoming(object? sender, EventArgs e) => Dispatcher.Dispatch(() => _ = IncomingHandler.DrainAsync(this));
 
     protected override void OnSizeAllocated(double width, double height)
     {
@@ -138,6 +141,7 @@ public sealed class MainPage : AppPage
     private void Layout(bool compact)
     {
         _compact = compact;
+        _header.Orientation = compact ? StackOrientation.Horizontal : StackOrientation.Vertical;
         _layout.Clear();
         _layout.RowDefinitions.Clear();
         _layout.ColumnDefinitions.Clear();

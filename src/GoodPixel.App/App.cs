@@ -1,3 +1,4 @@
+using Good.Frame;
 using GoodPixel.App.Infrastructure;
 using GoodPixel.App.Pages;
 using GoodPixel.App.Services;
@@ -8,18 +9,26 @@ namespace GoodPixel.App;
 public sealed class App : Application
 {
     private static readonly TimeSpan ForegroundCheckInterval = TimeSpan.FromHours(1);
-    private readonly AppServices _services;
+    private readonly GoodFrameShell _shell;
+    private AppServices? _services;
     private IDispatcherTimer? _checkTimer;
     private DateTimeOffset _lastAutoCheck = DateTimeOffset.MinValue;
 
-    public App(AppServices services)
+    public App(GoodFrameShell shell)
     {
-        _services = services;
-        Theme.Apply(services.Settings.Current.Theme);
-        services.Settings.Changed += (_, s) => Dispatcher.Dispatch(() => Theme.Apply(s.Theme));
+        _shell = shell;
         FileHelpers.CleanTempFolders();
-        _ = StartAsync();
+        Connectivity.Current.ConnectivityChanged += (_, e) =>
+        {
+            if (e.NetworkAccess == NetworkAccess.Internet)
+            {
+                MaybeAutoCheck(force: true);
+            }
+        };
     }
+
+    /// <summary>Set by the page with unsaved work while it is visible.</summary>
+    public static Func<Task>? SaveOpenWork { get; set; }
 
     /// <summary>Raised when the app is leaving the foreground so open work can be saved immediately.</summary>
     public static event EventHandler? Backgrounding;
@@ -28,10 +37,19 @@ public sealed class App : Application
 
     protected override Window CreateWindow(Microsoft.Maui.IActivationState? activationState)
     {
+        var window = _shell.CreateWindow("Good Pixel");
+        window.Stopped += (_, _) => OnBackgrounding();
+        window.Deactivated += (_, _) => Backgrounding?.Invoke(this, EventArgs.Empty);
+        window.Resumed += (_, _) => OnForegrounded();
+        return window;
+    }
+
+    /// <summary>The main menu for the player whose services were just created.</summary>
+    public static Page CreateRoot()
+    {
         var nav = new NavigationPage(new MainPage());
         nav.Themed(NavigationPage.BarBackgroundColorProperty, Theme.Background);
         nav.Themed(VisualElement.BackgroundColorProperty, Theme.Background);
-        var window = new Window(nav) { Title = "Good Pixel" };
 #if IOS
         // Owner decision: back is only the toolbar button (and Android's system back), never an iOS swipe.
         nav.HandlerChanged += (_, _) => DisableSwipeBack(nav);
@@ -41,10 +59,7 @@ public sealed class App : Application
             nav.Dispatcher.Dispatch(() => DisableSwipeBack(nav));
         };
 #endif
-        window.Stopped += (_, _) => OnBackgrounding();
-        window.Deactivated += (_, _) => Backgrounding?.Invoke(this, EventArgs.Empty);
-        window.Resumed += (_, _) => OnForegrounded();
-        return window;
+        return nav;
     }
 
 #if IOS
@@ -71,11 +86,21 @@ public sealed class App : Application
     }
 #endif
 
-    private async Task StartAsync()
+    /// <summary>Called on the UI thread when a player's session starts.</summary>
+    public async Task StartAsync(AppServices services)
     {
+        _services = services;
+        Theme.Apply(services.Settings.Current.Theme);
+        services.Settings.Changed += (_, s) => Dispatcher.Dispatch(() =>
+        {
+            if (_services == services)
+            {
+                Theme.Apply(s.Theme);
+            }
+        });
         try
         {
-            await _services.InitializeAsync();
+            await services.InitializeAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -83,16 +108,10 @@ public sealed class App : Application
             return;
         }
 
-        _ = _services.Feedback.WarmUpAsync();
-        Connectivity.Current.ConnectivityChanged += (_, e) =>
-        {
-            if (e.NetworkAccess == NetworkAccess.Internet)
-            {
-                MaybeAutoCheck(force: true);
-            }
-        };
+        _ = services.Feedback.WarmUpAsync();
         Dispatcher.Dispatch(() =>
         {
+            _checkTimer?.Stop();
             _checkTimer = Dispatcher.CreateTimer();
             _checkTimer.Interval = TimeSpan.FromMinutes(5);
             _checkTimer.Tick += (_, _) => MaybeAutoCheck(force: false);
@@ -116,13 +135,13 @@ public sealed class App : Application
 
     private void MaybeAutoCheck(bool force)
     {
-        if (!_services.Ready.IsCompletedSuccessfully)
+        if (_services is not { Ready.IsCompletedSuccessfully: true } services)
         {
             return;
         }
 
         var now = DateTimeOffset.UtcNow;
-        var last = _services.Library.Official.LastSuccessfulCheck ?? DateTimeOffset.MinValue;
+        var last = services.Library.Official.LastSuccessfulCheck ?? DateTimeOffset.MinValue;
         var due = force ? now - _lastAutoCheck > TimeSpan.FromMinutes(2) : now - last >= ForegroundCheckInterval && now - _lastAutoCheck >= ForegroundCheckInterval;
         if (!due)
         {
@@ -130,6 +149,6 @@ public sealed class App : Application
         }
 
         _lastAutoCheck = now;
-        _ = Task.Run(() => _services.CheckForContentAsync(SyncTrigger.Automatic));
+        _ = Task.Run(() => services.CheckForContentAsync(SyncTrigger.Automatic));
     }
 }

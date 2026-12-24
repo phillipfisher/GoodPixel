@@ -23,7 +23,7 @@ public static class IncomingHandler
         _draining = true;
         try
         {
-            while (AppServices.Current.Incoming.TryDequeue(out var file))
+            while (IncomingFiles.Shared.TryDequeue(out var file))
             {
                 try
                 {

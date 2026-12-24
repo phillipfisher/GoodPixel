@@ -1,3 +1,5 @@
+using Good.Frame;
+using GoodPixel.App.Infrastructure;
 using GoodPixel.App.Services;
 using SkiaSharp.Views.Maui.Controls.Hosting;
 #if WINDOWS
@@ -13,9 +15,9 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
-            .UseSkiaSharp();
+            .UseSkiaSharp()
+            .UseGoodFrame<PixelGame>("good-pixel", Theme.Family);
 
-        builder.Services.AddSingleton(_ => AppServices.Create());
 #if WINDOWS
         builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnWindowCreated(WindowsWindowing.Configure)));
 #endif

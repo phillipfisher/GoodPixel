@@ -23,6 +23,11 @@ public static class Theme
     public const double MinTouch = 48;
     public const double MaxContentWidth = 720;
 
+    /// <summary>The shared player, PIN and time screens in Good Pixel's colors.</summary>
+    public static Good.Family.Client.FamilyTheme Family { get; } = new(
+        new(Background.Light, Surface.Light, Text.Light, TextSecondary.Light, Accent.Light, OnAccent.Light, Divider.Light, Danger.Light),
+        new(Background.Dark, Surface.Dark, Text.Dark, TextSecondary.Dark, Accent.Dark, OnAccent.Dark, Divider.Dark, Danger.Dark));
+
     public static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
 
     public static Color Resolve((Color Light, Color Dark) pair) => IsDark ? pair.Dark : pair.Light;

@@ -77,7 +77,7 @@ public class MainActivity : MauiAppCompatActivity
                 var path = await FileHelpers.CopyBoundedAsync(s, name);
                 if (path is not null)
                 {
-                    AppServices.Current.Incoming.Enqueue(new IncomingFile(name, path));
+                    IncomingFiles.Shared.Enqueue(new IncomingFile(name, path));
                 }
             }
             catch (Exception ex) when (ex is IOException or Java.Lang.Exception or UnauthorizedAccessException)

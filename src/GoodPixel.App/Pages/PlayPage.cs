@@ -97,6 +97,7 @@ public sealed class PlayPage : AppPage
     {
         base.OnAppearing();
         App.Backgrounding += OnBackgrounding;
+        App.SaveOpenWork = SaveOrThrowAsync;
         AppServices.Current.Library.Changed += OnLibraryChanged;
         AppServices.Current.Settings.Changed += OnSettingsChanged;
         DeviceDisplay.Current.KeepScreenOn = true;
@@ -177,6 +178,7 @@ public sealed class PlayPage : AppPage
     {
         base.OnDisappearing();
         App.Backgrounding -= OnBackgrounding;
+        App.SaveOpenWork = null;
         AppServices.Current.Library.Changed -= OnLibraryChanged;
         AppServices.Current.Settings.Changed -= OnSettingsChanged;
         DeviceDisplay.Current.KeepScreenOn = false;
@@ -445,6 +447,16 @@ public sealed class PlayPage : AppPage
             await Nav.PopAsync();
         }
     });
+
+    /// <summary>For the end of a player's session, which must not continue when the save failed.</summary>
+    private async Task SaveOrThrowAsync()
+    {
+        await SaveAsync();
+        if (_autosave.IsDirty && !AppServices.Current.Library.Official.IsRevoked(_package.PuzzleId))
+        {
+            throw new IOException("The open puzzle could not be saved.");
+        }
+    }
 
     /// <summary>Saves when something changed. Untouched puzzles never create progress (so they stay out of My Artwork).</summary>
     private async Task SaveAsync(bool force = false)

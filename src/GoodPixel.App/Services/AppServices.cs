@@ -7,7 +7,7 @@ using GoodPixel.Storage.Settings;
 
 namespace GoodPixel.App.Services;
 
-/// <summary>Composition root: one instance per app process. Everything is local; no accounts or remote user data.</summary>
+/// <summary>Composition root: one instance per player session. Everything is local; no accounts or remote user data.</summary>
 public sealed class AppServices
 {
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -50,12 +50,9 @@ public sealed class AppServices
 
     public event EventHandler? SyncStatusChanged;
 
-    /// <summary>Files handed to the app by the OS (open-with / share) waiting for the UI.</summary>
-    public IncomingFiles Incoming { get; } = new();
-
-    public static AppServices Create()
+    public static AppServices Create(string playerFolder)
     {
-        Current = new AppServices(new StoragePaths(Path.Combine(FileSystem.Current.AppDataDirectory, "goodpixel")));
+        Current = new AppServices(new StoragePaths(playerFolder));
         return Current;
     }
 
@@ -164,6 +161,9 @@ public sealed class MauiNetworkPolicy(SettingsStore settings) : INetworkPolicy
 public sealed class IncomingFiles
 {
     private readonly Queue<IncomingFile> _queue = new();
+
+    /// <summary>One queue for the app: the OS can hand over a file before anyone is playing.</summary>
+    public static IncomingFiles Shared { get; } = new();
 
     public event EventHandler? Arrived;
 

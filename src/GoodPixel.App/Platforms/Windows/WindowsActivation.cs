@@ -68,7 +68,7 @@ internal static class WindowsActivation
                         await Task.Delay(100);
                     }
 
-                    AppServices.Current?.Incoming.Enqueue(new IncomingFile(name, copy));
+                    IncomingFiles.Shared.Enqueue(new IncomingFile(name, copy));
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

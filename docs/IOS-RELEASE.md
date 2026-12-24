@@ -15,6 +15,8 @@ Add these six **repository Actions secrets** under [Settings → Secrets and var
 | APPLE_CERTIFICATE_PASSWORD | .p12 export password |
 | APPLE_PROVISIONING_PROFILE_BASE64 | Base64 of the App Store Connect distribution .mobileprovision |
 
+The app ID needs the App Groups capability with `group.com.phillipfisher.goodgames`, which shares players with Good Family. The profile must be generated after that was enabled, or signing fails.
+
 Certificate and profile must match each other, the specified team and exact bundle ID. Keep backups of the private key and its password in secure storage; rotate expired/revoked certificates and profiles together. Store the API key securely and revoke/replace it if compromised. Protect main and release tags from untrusted writers. Never run the credentialed workflows against unreviewed pull requests.
 
 ## 1. TestFlight

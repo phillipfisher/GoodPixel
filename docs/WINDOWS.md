@@ -56,6 +56,7 @@ The window is resizable (minimum 480×600 DIPs, DPI-aware), per-monitor DPI awar
 **Not verified; needs manual Windows testing:** real mouse/touch/trackpad play (paint-drag, wheel zoom, pan, triple-click), file dialogs, audio, high-DPI and multi-monitor, full-screen, MSIX installation, running the ARM64 build on ARM hardware, performance with the largest puzzles, and the GitHub workflow itself (not yet dispatched). The iOS target cannot be built on Windows and was not rebuilt.
 
 ## Known limitations
+- **MSIX builds cannot start a game.** Good Family's shared players need the normal `%LOCALAPPDATA%` folder, and MSIX gives each package a private copy, so the shared store refuses to open there. Use the unpackaged build. The workflow still produces the MSIX files.
 - Two-finger trackpad scrolling zooms (it is delivered as wheel input).
 - Share on unpackaged builds may be unavailable; use Save As instead.
 - The unpackaged folder is large (runtime, localization folders, symbols); ship it zipped.
