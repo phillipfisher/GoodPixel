@@ -1,0 +1,190 @@
+name: Android Release
+
+# Builds a signed APK from main and publishes it as a GitHub Release for direct download (sideloading).
+# Manual only; never uploads to Google Play. Signing uses the owner's keystore from repository secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_release:
+        description: 'Build, sign and publish this main commit as a GitHub Release'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  APP_PACKAGE_ID: com.phillipfisher.goodpixel
+
+jobs:
+  tests:
+    name: Library tests
+    if: github.ref == 'refs/heads/main' && inputs.confirm_release
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - name: Test libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in tests/*/*.Tests.csproj; do
+            echo "::group::$p"
+            dotnet test "$p" -c Release
+            echo "::endgroup::"
+          done
+
+  release:
+    name: Sign APK and publish release
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Select version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python3 -c "import xml.etree.ElementTree as E; print(E.parse('src/GoodPixel.App/GoodPixel.App.csproj').getroot().findtext('./PropertyGroup/ApplicationDisplayVersion') or '')")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::ApplicationDisplayVersion must be three numeric components."; exit 1; }
+          # versionCode must increase for sideloaded updates to install over earlier releases.
+          code=$(( ${{ github.run_number }} + 1 ))
+          tag="android-v$version-${{ github.run_number }}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists; published releases are never replaced. Run the workflow again for a new build."
+            exit 1
+          fi
+          {
+            echo "APP_VERSION=$version"
+            echo "APP_VERSION_CODE=$code"
+            echo "RELEASE_TAG=$tag"
+            echo "APK_NAME=GoodPixel-$version-android.apk"
+          } >> "$GITHUB_ENV"
+          echo "Good Pixel $version (versionCode $code), tag $tag"
+
+      - name: Import signing keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          missing=0
+          for s in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!s}" ]; then echo "::error::Missing repository secret $s (see docs/BUILD.md, Android release signing)."; missing=1; fi
+          done
+          [ "$missing" = 0 ] || exit 1
+          dir="$RUNNER_TEMP/goodpixel-android-signing"
+          mkdir -p "$dir"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$dir/release.keystore"
+          keytool -list -keystore "$dir/release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null \
+            || { echo "::error::The keystore, store password or alias is wrong."; exit 1; }
+          echo "KEYSTORE_PATH=$dir/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Publish signed APK
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          dotnet publish src/GoodPixel.App -f net11.0-android -c Release -o artifacts/android \
+            -p:AndroidPackageFormats=apk \
+            "-p:ApplicationVersion=$APP_VERSION_CODE" \
+            -p:AndroidKeyStore=true \
+            "-p:AndroidSigningKeyStore=$KEYSTORE_PATH" \
+            "-p:AndroidSigningKeyAlias=$ANDROID_KEY_ALIAS" \
+            -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD \
+            -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD
+          apk=$(ls artifacts/android/*-Signed.apk)
+          mkdir -p artifacts/release
+          cp "$apk" "artifacts/release/$APK_NAME"
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          apk="artifacts/release/$APK_NAME"
+          "$tools/apksigner" verify --print-certs "$apk" | tee artifacts/signer.txt
+          if grep -q 'CN=Android Debug' artifacts/signer.txt; then
+            echo "::error::APK is signed with a debug key."; exit 1
+          fi
+          "$tools/aapt2" dump badging "$apk" | head -n 1 | tee artifacts/badging.txt
+          grep -q "name='$APP_PACKAGE_ID' versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION'" artifacts/badging.txt \
+            || { echo "::error::APK package, versionCode or versionName is not as expected."; exit 1; }
+          (cd artifacts/release && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
+          grep -m1 'SHA-256 digest' artifacts/signer.txt | sed 's/.*digest: //' > artifacts/cert-sha256.txt
+
+      - name: Save APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: goodpixel-android-${{ env.APP_VERSION }}-${{ github.run_number }}
+          path: artifacts/release/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(cut -d' ' -f1 "artifacts/release/$APK_NAME.sha256")
+          cert=$(cat artifacts/cert-sha256.txt)
+          cat > artifacts/notes.md <<EOF
+          Good Pixel $APP_VERSION for Android (build $APP_VERSION_CODE). Free, offline, no ads, purchases or accounts.
+
+          **Install:** download \`$APK_NAME\` on an Android 8.0+ phone or tablet, open it, and allow installing from your browser or files app when asked. Newer releases install over older ones and keep your progress.
+
+          - APK SHA-256: \`$sha\`
+          - Signing certificate SHA-256: \`$cert\`
+          EOF
+          gh release create "$RELEASE_TAG" "artifacts/release/$APK_NAME" "artifacts/release/$APK_NAME.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Good Pixel $APP_VERSION (Android)" --notes-file artifacts/notes.md
+          {
+            echo "## Good Pixel Android release"
+            echo "- Version: $APP_VERSION (versionCode $APP_VERSION_CODE)"
+            echo "- Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG"
+            echo "- Nothing was uploaded to Google Play."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove signing keystore
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/goodpixel-android-signing"

@@ -55,10 +55,23 @@ Entitlements and permissions: `NSPhotoLibraryAddUsageDescription` only (add-only
 ## Continuous integration
 `.github/workflows/ci.yml`:
 - **libraries** (ubuntu): runs every test project.
-- **android** (ubuntu): unsigned/debug-signed Release APK+AAB, uploaded as an artifact.
+- **android** (ubuntu): unsigned/debug-signed Release APK+AAB, uploaded as an artifact (each runner uses a different debug key; for sharing use the Android release workflow below).
 - **ios** (`xcode-27` hosted image; Xcode 27 is a separate image, not part of `macos-26`): installs the iOS workload, selects the Xcode matching the installed `Microsoft.iOS.Sdk.net11.0_<xcode>` pack (27.3 as of 2026-12-18) and builds a Debug simulator app. Required to pass. This unsigned simulator job remains independent of signed releases.
 
 The regular CI workflow never signs or publishes. The separate [iOS release automation](IOS-RELEASE.md) signs device builds and uploads to TestFlight from trusted main/tag events.
+
+### Android release (GitHub Release APK)
+`.github/workflows/android-release.yml` is manual only (Actions → Android Release → Run workflow on `main`, tick the confirmation). It runs the library tests, publishes a Release APK signed with the owner's keystore, refuses a debug-signed result, checks the package ID and version, and creates a GitHub Release `android-v<ApplicationDisplayVersion>-<run>` with `GoodPixel-<version>-android.apk` and its SHA-256. The Android `versionCode` is the workflow run number + 1, so each release installs over the previous one and keeps progress. Existing releases are never replaced. Nothing is uploaded to Google Play.
+
+One-time owner setup: create a keystore outside the repository and keep a backup (losing it means users must uninstall to take later releases), then add four repository secrets:
+```powershell
+keytool -genkeypair -keystore goodpixel-release.keystore -alias goodpixel -keyalg RSA -keysize 4096 -validity 10000
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("goodpixel-release.keystore")) | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS      # goodpixel
+gh secret set ANDROID_KEY_PASSWORD
+```
+APKs signed by a different key (local debug builds, CI artifacts) cannot update a release install; uninstall first.
 
 ## Release checklist
 1. Bump `ApplicationDisplayVersion` when preparing a new App Store version in `src/GoodPixel.App/GoodPixel.App.csproj`. The iOS CI workflow derives unique build numbers automatically; the project default `ApplicationVersion` remains for local builds.
