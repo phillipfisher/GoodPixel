@@ -250,6 +250,9 @@
   <data name="Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
+  <data name="DeleteActionFormat" xml:space="preserve">
+    <value>Delete “{0}”</value>
+  </data>
   <data name="DeleteArtworkMessage" xml:space="preserve">
     <value>Your progress on “{0}” will be removed. The puzzle stays available in Discover.</value>
   </data>
@@ -720,6 +723,9 @@
   </data>
   <data name="RestartDone" xml:space="preserve">
     <value>Puzzle restarted</value>
+  </data>
+  <data name="RestartActionFormat" xml:space="preserve">
+    <value>Restart “{0}”</value>
   </data>
   <data name="RestartMessage" xml:space="preserve">
     <value>All painted pixels in “{0}” will be cleared. This cannot be undone.</value>

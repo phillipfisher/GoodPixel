@@ -23,10 +23,14 @@ public static class MauiProgram
 #endif
 
         // Entries sit inside rounded pills; drop the platform underline/border.
-        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("GoodPixelPlain", (handler, _) =>
+        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("GoodPixelPlain", (handler, view) =>
         {
 #if ANDROID
-            handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+            // Good Family's PIN fields have no pill around them, and the tint would hide their background too.
+            if (view is not Entry { AutomationId: "family-pin" or "profile-pin" })
+            {
+                handler.PlatformView.BackgroundTintList = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+            }
 #elif IOS
             handler.PlatformView.BorderStyle = UIKit.UITextBorderStyle.None;
 #elif WINDOWS

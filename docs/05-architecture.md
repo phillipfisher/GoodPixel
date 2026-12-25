@@ -33,6 +33,8 @@ Native platform Photos picker (limited access, no entire-library permission when
 ## Players
 Good Pixel runs inside [Good.Frame](https://github.com/phillipfisher/Good.Frame) (`Services/PixelGame.cs`, game ID `good-pixel`). It works alone with one player, and shares players, PINs and time limits with the other Good Games when Good Family is installed. Each player has a complete data folder under `goodpixel-players`; the former `goodpixel` folder moves to the default player on first start. `AppServices` lives as long as a player's session.
 
+Parents can switch on Prevent In-Game Deletes for a player. Restart, Delete (artwork and creations), Clear completed artwork and Start over all await `Services/DeleteProtection.cs` before their own confirmation; it asks for the Family PIN when needed. A new action that destroys progress must do the same, and its button stays visible. Removing downloads and restoring a backup do not ask: the first keeps all progress, and the second only replaces progress with equal or better progress. See [Good Family's guide](https://github.com/phillipfisher/Good.Family/blob/main/docs/DELETE-PROTECTION.md).
+
 Good.Frame and Good.Family.* are not published. Their packages are committed in `packages/`, which `src/GoodPixel.App/nuget.config` uses as a source.
 
 ## Persistence and concurrency

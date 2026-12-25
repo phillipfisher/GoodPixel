@@ -55,7 +55,7 @@ public static class PlayLauncher
                     AppResources.ProgressInvalidMessage,
                     new DialogButton(AppResources.Cancel, IsCancel: true),
                     new DialogButton(AppResources.StartOver, DialogStyle.Danger));
-                if (choice != 1)
+                if (choice != 1 || !await DeleteProtection.AllowAsync(from, AppResources.StartOver))
                 {
                     return;
                 }

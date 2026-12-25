@@ -310,6 +310,11 @@ public static class ArtworkActions
 
     public static async Task<bool> ConfirmRestartAsync(AppPage page, LibraryItem item)
     {
+        if (!await DeleteProtection.AllowAsync(page, Labels.Format(AppResources.RestartActionFormat, item.Title)))
+        {
+            return false;
+        }
+
         var ok = await page.ShowDialogAsync(
             Icons.Refresh,
             AppResources.RestartTitle,
@@ -336,6 +341,11 @@ public static class ArtworkActions
 
     public static async Task<bool> ConfirmDeleteAsync(AppPage page, LibraryItem item)
     {
+        if (!await DeleteProtection.AllowAsync(page, Labels.Format(AppResources.DeleteActionFormat, item.Title)))
+        {
+            return false;
+        }
+
         var personal = item.Source == PuzzleSource.Personal;
         var ok = await page.ShowDialogAsync(
             Icons.Trash,

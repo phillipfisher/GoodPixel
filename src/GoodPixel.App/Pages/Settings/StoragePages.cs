@@ -315,6 +315,11 @@ public sealed class StoragePage : SubPage
             return;
         }
 
+        if (!await DeleteProtection.AllowAsync(this, AppResources.ClearCompleted))
+        {
+            return;
+        }
+
         var ok = await ShowDialogAsync(
             Icons.Trash,
             AppResources.ClearCompletedTitle,
