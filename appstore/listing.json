@@ -2,19 +2,19 @@
   "appId": "6849277743",
   "bundleId": "com.phillipfisher.goodpixel",
   "platform": "IOS",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "locale": "en-US",
   "copyright": "2026 Phillip Fisher",
   "versionMetadata": {
     "promotionalText": "New pixel art puzzles every day! Create puzzles from your own photos and enjoy relaxing coloring with no ads, subscriptions, or in-app purchases.",
-    "description": "Color your day, one pixel at a time.\n\nEnjoy relaxing color-by-number puzzles without ads, subscriptions, or in-app purchases. Discover new pixel art every day, turn your own photos into coloring puzzles, and enjoy creative moments at your own pace.\n\nCOMPLETELY FREE\n• No advertisements\n• No in-app purchases\n• No subscriptions\n• No accounts required\n\nSomething for Everyone\nExplore five difficulty levels, from charming beginner puzzles to beautifully detailed masterpieces. Discover adorable animals, breathtaking landscapes, seasonal celebrations, fantasy worlds, and much more.\n\nMake It Personal\nTransform your favorite photos into personalized coloring puzzles. Create something special from family memories, pets, or anything that inspires you.\n\nColor Your Way\n• Pinch to zoom and swipe to navigate.\n• Color individual pixels or paint multiple pixels with a gesture.\n• Enable Smart Fill for a more relaxing experience.\n• Enjoy gentle sound effects and haptic feedback.\n• Automatically save your progress and return whenever you like.\n\nAlways Something New\nDiscover a growing collection of original puzzles, with new artwork available to download for free.\n\nPlay Anywhere\nEnjoy downloaded puzzles offline, whether you're at home, traveling, or simply taking a quiet moment for yourself.\n\nYour Privacy Matters\nYour personal photos, puzzles, and progress stay on your device. Good Pixel has no advertising or analytics trackers.\n\nMade with love for my family, and shared freely with yours.\n\nHappy coloring!",
+    "description": "Color your day, one pixel at a time.\n\nEnjoy relaxing color-by-number puzzles without ads, subscriptions, or in-app purchases. Discover new pixel art every day, turn your own photos into coloring puzzles, and enjoy creative moments at your own pace.\n\nCOMPLETELY FREE\n• No advertisements\n• No in-app purchases\n• No subscriptions\n• No accounts required\n\nSomething for Everyone\nExplore five difficulty levels, from charming beginner puzzles to beautifully detailed masterpieces. Discover adorable animals, breathtaking landscapes, seasonal celebrations, fantasy worlds, and much more.\n\nMake It Personal\nTransform your favorite photos into personalized coloring puzzles. Create something special from family memories, pets, or anything that inspires you.\n\nColor Your Way\n• Pinch to zoom and swipe to navigate.\n• Color individual pixels or paint multiple pixels with a gesture.\n• Enable Smart Fill for a more relaxing experience.\n• Enjoy gentle sound effects and haptic feedback.\n• Automatically save your progress and return whenever you like.\n\nAlways Something New\nDiscover a growing collection of original puzzles, with new artwork available to download for free.\n\nPlay Anywhere\nEnjoy downloaded puzzles offline, whether you're at home, traveling, or simply taking a quiet moment for yourself.\n\nFamily-Friendly Play\nUse optional Good Family profiles to keep each player's coloring progress separate. Compatible family settings can manage playtime, access and PIN-protected deletion of progress. No online account is needed.\n\nYour Privacy Matters\nYour personal photos, puzzles, and progress stay on your device. Good Pixel has no advertising or analytics trackers.\n\nMade with love for my family, and shared freely with yours.\n\nHappy coloring!",
     "keywords": "paint,book,relaxing,offline,photo,custom,adult,stress,relief,sandbox,mosaic,drawing,animals,calm,zen",
-    "supportUrl": "https://phillipfisher.github.io/GoodPixel.Website/support/",
-    "marketingUrl": "https://phillipfisher.github.io/GoodPixel.Website/",
-    "whatsNew": "• Improved color highlighting and progress indicators.\n• Triple-tap a palette color to find the next uncolored pixel.\n• Export and share your custom puzzles.\n• Improved sound, haptics, and autosave reliability.\n• General usability improvements and bug fixes.\n\nHappy coloring!"
+    "supportUrl": "https://phillipfisher.github.io/Good.Games.Website/support/",
+    "marketingUrl": "https://phillipfisher.github.io/Good.Games.Website/games/good-pixel/",
+    "whatsNew": "• Support for shared Good Family player profiles and separate coloring progress.\n• Respect family playtime limits and game access settings.\n• Protect restarting or deleting artwork with the Family PIN when enabled by a parent.\n• General stability and usability improvements.\n\nHappy coloring!"
   },
   "appMetadata": {
-    "privacyPolicyUrl": "https://phillipfisher.github.io/GoodPixel.Website/privacy/",
+    "privacyPolicyUrl": "https://phillipfisher.github.io/Good.Games.Website/privacy/#good-pixel",
     "name": "Good Pixel: Color by Number",
     "subtitle": "Ad-Free Pixel Art Coloring"
   }

@@ -1,77 +1,26 @@
-name: App Store Listing
-
+name: Apple App Store Connect Metadata Upload
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'appstore/listing.json'
-      - 'appstore/assets/**'
-      - '.github/scripts/app-store-assets.py'
-      - '.github/scripts/test-app-store-assets.py'
-      - '.github/scripts/app-store-listing.py'
-      - '.github/scripts/test-app-store-listing.py'
-      - '.github/workflows/app-store-listing.yml'
-  pull_request:
-    paths:
-      - 'appstore/listing.json'
-      - 'appstore/assets/**'
-      - '.github/scripts/app-store-assets.py'
-      - '.github/scripts/test-app-store-assets.py'
-      - '.github/scripts/app-store-listing.py'
-      - '.github/scripts/test-app-store-listing.py'
-      - '.github/workflows/app-store-listing.yml'
   workflow_dispatch:
     inputs:
-      apply_changes:
-        description: 'Apply metadata and media changes (unchecked = read-only Apple preview)'
-        type: boolean
+      version:
+        description: Exact marketing version in appstore/listing.json
         required: true
+        type: string
+      apply_changes:
+        description: Apply listing changes (unchecked is read-only)
+        type: boolean
         default: false
-
+      upload_screenshots:
+        description: Reuse existing reviewed media only for empty groups
+        type: boolean
+        default: false
 permissions:
   contents: read
-
-concurrency:
-  group: app-store-listing-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  validate:
-    name: Validate listing and test API client
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - run: python3 .github/scripts/app-store-listing.py validate
-      - run: python3 .github/scripts/test-app-store-listing.py
-      - run: python3 .github/scripts/app-store-assets.py validate
-      - run: python3 .github/scripts/test-app-store-assets.py
-
-  sync:
-    name: Synchronize editable listing on Apple
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: validate
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Compare and synchronize
-        env:
-          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
-          APPLY_CHANGES: ${{ github.event_name == 'push' || inputs.apply_changes }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "$APPLY_CHANGES" == "true" ]]; then
-            python3 .github/scripts/app-store-listing.py apply
-            python3 .github/scripts/app-store-assets.py apply
-          else
-            python3 .github/scripts/app-store-listing.py preview
-            python3 .github/scripts/app-store-assets.py preview
-          fi
+  metadata:
+    uses: phillipfisher/Good.Games/.github/workflows/app-store-metadata.yml@f7664da5c2914922639b193e8922aeb918cd4d13
+    with:
+      version: ${{ inputs.version }}
+      apply_changes: ${{ inputs.apply_changes }}
+      upload_screenshots: ${{ inputs.upload_screenshots }}
+    secrets: inherit
