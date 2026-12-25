@@ -53,7 +53,7 @@ Run with the command in `docs/BUILD.md`. On 2026-12-16: **267 passed, 0 failed.*
 | Android Release APK/AAB (R8, trimmed) | ✅ | Built; installed over Debug keeping data; smoke-tested Play/Settings/backup. Signed with the debug keystore only |
 | iOS build | 🟡 | `net11.0-ios` simulator Debug and `ios-arm64` Release compile, trim and link managed code on Windows with 0 warnings. No `.app`/`.ipa` without a Mac. CI macOS job added |
 | CI (GitHub Actions) | ✅ | `.github/workflows/ci.yml`: library tests, generator on ubuntu/windows/macos, Android Release APK+AAB, and the iOS Debug simulator build on the hosted `xcode-27` image all pass (run 50341536068, 2026-12-18) |
-| Privacy policy, notices, build docs | ✅ | `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `docs/BUILD.md`; the in-app Privacy and Licenses pages match |
+| Privacy policy, notices, build docs | ✅ | `PRIVACY.md`, `THIRD-PARTY-NOTICES.md`, `docs/BUILD.md`; the in-app Privacy and Licenses pages match, except that the in-app Privacy page doesn't describe shared family players yet |
 
 ## Content pipeline: GitHub hosting and the `goodpixel` generator (2026-12-18)
 Official puzzles are hosted in the public GitHub content repository `phillipfisher/GoodPixel.Content` (owner decision 2026-12-18). The brief is `.github/GoodPixel.Generator.Copilot.md`, and the full reference is `docs/generator/README.md`. The owner was unavailable, so every decision below is an agent assumption for review.
